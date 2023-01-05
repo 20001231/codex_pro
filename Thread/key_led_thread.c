@@ -1,0 +1,544 @@
+/*
+ * @Author       : sansi
+ * @Date         : 2021-09-15 09:47:26
+ * @LastEditors  : sansi
+ * @LastEditTime : 2023-01-05 16:54:32
+ * @FilePath     : \bp130\Thread\key_led_thread.c
+ * @brief        :
+ */
+#define LOG_TAG "event"
+
+#include "includes.h"
+#include "bsp_protect_reg.h"
+#include "..\config\config.h"
+#include "..\APP\dev_manage.h"
+#include "..\APP\rw_flash.h"
+
+#define ENUM_TO_STR(e) (#e)
+
+const char *enum_btn_id_string[] = {
+#define X(def, value) ENUM_TO_STR(def),
+    LIST_OF_BUTTON
+#undef X
+};
+
+const static char *enum_event_string[] = {
+    ENUM_TO_STR(TRIGGER DOWN),
+    ENUM_TO_STR(CLICK TRIGGER),
+    ENUM_TO_STR(DOUBLE TRIGGER),
+    ENUM_TO_STR(REPEAT TRIGGER),
+    ENUM_TO_STR(SHORT TRIGGER),
+    ENUM_TO_STR(SHORT TRIGGER END),
+    ENUM_TO_STR(LONG TRIGGER START),
+    ENUM_TO_STR(LONG TRIGGER UEND),
+    ENUM_TO_STR(LONG HOLD),
+    ENUM_TO_STR(LONG HOLD END),
+    ENUM_TO_STR(MAX),
+    ENUM_TO_STR(NONE),
+};
+
+CCMRAM static flex_button_t user_button[USER_BUTTON_MAX];
+
+static void user_button_init(void);
+static void led_alarm();
+static void amp_protect(void);
+static void dc_switch_ctrl(void);
+static void fan_ctrl(uint16_t cnt);
+static void gui_ctrl(uint16_t cnt);
+
+extern dev_interface_t dev_interface;
+extern osThreadId_t MsgProThread_id;
+extern osMessageQueueId_t  GUI_MsgQueue_id; //
+extern osMessageQueueId_t  Slave_MsgQueue_id; //
+
+osTimerId_t en_amp_delay_timer_id = NULL;
+
+static uint8_t s_run_flag = 0x00;
+
+static uint64_t times = 0;
+
+/**
+ * @brief    系统启动500ms时，运行一次
+ * @param    {void} *arg
+ * @return   {*}
+ * @author   sansi
+ */
+static void _0_5s_timer_cb(void *arg)
+{
+    
+}
+
+static void delay_en(void *arg)
+{
+    //set_amp_en_gpio(SS_ENABLE);
+    s_run_flag = 0x01;
+}
+
+void bkp_reg_init()
+{
+//    HAL_PWR_EnableBkUpAccess();
+//    __HAL_RCC_BKPSRAM_CLK_ENABLE();
+//    HAL_PWREx_EnableBkUpReg();
+
+//    __HAL_RCC_GET_FLAG(RCC_FLAG_PORRST);
+
+//    __HAL_RCC_CLEAR_RESET_FLAGS();
+}
+
+
+void KeyLedThread(void const *argument)
+{
+    //控制板上面的LED灯，非前面板灯
+    uint8_t run_led_flash = 10;
+
+
+    //bkp_reg_init();
+    
+    times = 0;
+
+    osTimerId_t once_id = osTimerNew(_0_5s_timer_cb, osTimerOnce, (void *)0, NULL);
+    en_amp_delay_timer_id = osTimerNew(delay_en, osTimerOnce, (void *)0, NULL);
+
+    device_init(p_device, &dev_interface);
+
+    int32_t xResult = osThreadFlagsWait(MSG_DETECT_MODULE_NUM, osFlagsWaitAny, 1001u);
+
+    if (xResult < 0)
+    {
+        log_e("read link module err, default dr + 6.");
+        p_device->dev_param->link_dev_info.num = 6 + 1;
+    }
+    else
+    {
+        log_d("link module num :%d", p_device->dev_param->link_dev_info.num);
+    }
+
+    user_button_init();
+
+    p_device->dev_param->ctrl_reg.word = 0xff;
+    p_device->dev_param->clear_reg.word = 0;
+
+    log_i("procted value is 0x%04x.clear reg is 0x%02x",
+          p_device->dev_param->ctrl_reg.word,
+          p_device->dev_param->clear_reg.word);
+
+    //HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_2);
+
+    //运行指示灯
+    set_led_gpio(LED_PWR_RUN, SS_DISABLE); 
+
+    extern osThreadId_t SlaveThread_id;
+
+    osThreadFlagsSet(SlaveThread_id,MSG_CTRL_THREAD_RUN);
+
+    osTimerStart(once_id, 500U);
+
+
+    for (;;)
+    {
+        times++;
+
+        osDelay(10);
+
+        if (times % run_led_flash == 0) // 100ms，LED闪烁
+        {
+            TRIGGER_RUN_LED;
+        }
+
+        if (times > 1500 / 10) // 1.5s之后
+        {
+            p_device->dev_param->sr.bits.DC_42_IN = 1;
+
+            flex_button_scan();
+            all_modules_sr_update();
+            amp_protect();
+
+        }
+
+        //dc_switch_ctrl();
+        gui_ctrl(50);// 0.5s 更新一次屏幕参数
+        fan_ctrl(500);// pwm调速，5s一次
+
+    }
+}
+
+/**
+ * @brief    屏幕周期刷新
+ * @return   {*}
+ * @author   sansi
+ */
+static void gui_ctrl(uint16_t cnt)
+{
+    if (times % cnt == 0) 
+    {
+        static uint32_t param = GUI_UPD_PARTS;
+        param = GUI_UPD_PARTS;
+        osMessageQueuePut(GUI_MsgQueue_id, &param, 1U, 0U);
+        if (p_device->dev_param->sr.bits.PROTECTED)
+        {
+            param = GUI_STATUS;
+            osMessageQueuePut(GUI_MsgQueue_id, &param, 0U, 0U);
+        }
+    }
+}
+
+/**
+ * @brief    风扇周期控制
+ * @return   {*}
+ * @author   sansi
+ */
+static void fan_ctrl(uint16_t cnt)
+{
+    if (times % cnt == 0) 
+    {
+        if (p_device->interface->set_fan_pwm != NULL)
+        {
+
+            if (p_device->dev_param->sr.bits.DC_42_IN)
+            {
+                p_device->interface->set_fan_pwm(p_device->all_module_info.temp_10X);
+            }
+            else
+            {
+                p_device->interface->set_fan_pwm(0);
+            }
+        }
+    }
+}
+
+/**
+ * @brief    前面板开关控制
+ * @return   {*}
+ * @author   sansi
+ */
+static void dc_switch_ctrl(void)
+{
+    if (!p_device->dev_param->sr.bits.DC_42_IN)
+    {
+        //前面板开关没开启
+        set_amp_en_gpio(SS_DISABLE);
+        dc_pwr_en_gpio(SS_DISABLE);
+
+        set_led_gpio(LED_PWR_RUN,SS_DISABLE);
+
+        if (p_device->dev_param->sr.bits.PROTECTED)
+        {
+            soft_reset_mcu();
+        }
+        osTimerStart(en_amp_delay_timer_id, 1000U);
+        
+//        HAL_GPIO_WritePin(ALC_ENABLE_GPIO_Port, ALC_ENABLE_Pin, GPIO_PIN_RESET);
+//        __HAL_UART_DISABLE(&COM_UART);
+        
+    }
+    else
+    {
+        //前面板开启
+        if (s_run_flag == 0x01)
+        {
+
+            // 上电完成以后延时打开使能
+            dc_pwr_en_gpio(SS_ENABLE);
+            set_led_gpio(LED_PWR_RUN, SS_ENABLE);
+#if defined(ONE_ARM)
+            set_att_gpio(0);
+#else
+            uint32_t tmp = SCMD_MGC;
+            p_device->mgc_2x = 0;
+            osMessageQueuePut(Slave_MsgQueue_id, &tmp, 10U, 0U);
+            p_device->slave_dev.last_cmd = SCMD_MGC;
+           
+#endif
+            osDelay(3000);
+//            __HAL_UART_ENABLE(&COM_UART);
+//            set_amp_en_gpio(SS_ENABLE);
+            s_run_flag = 0x02;
+        }
+    }
+}
+
+/**
+ * @brief    功放保护
+ * @return   {*}
+ * @author   sansi
+ */
+static void amp_protect(void)
+{
+    static uint32_t param = GUI_UPD_PARTS;
+    const amp_reg_t *a_reg = &p_device->all_module_info.sr;
+
+    uint16_t err_status = a_reg->word & p_device->dev_param->ctrl_reg.word;
+
+    if ((get_dev_protect_status() == 0) && (err_status))
+    {
+        //关闭功放使能
+        set_amp_en_gpio(SS_DISABLE);
+        //拉高保护信号
+        amp_protect_gpio(SS_ENABLE);
+
+        //保护标志
+        p_device->dev_param->sr.bits.PROTECTED = 1;
+
+        //更新屏幕标志
+        uint32_t param = GUI_UPD_PARTS;
+        osMessageQueuePut(GUI_MsgQueue_id, &param, 0U, 0U);
+
+#if defined(BP124)
+
+        if (a_reg->bits.OVR_TEMP)
+        {
+            // bp124--->过温连接到驻波保护灯指示
+            set_led_gpio(LED_VSWR, SS_ENABLE);
+        }
+
+        // bp124--->无过驻波，风扇告警替代过驻波
+        if (a_reg->bits.OVR_VSWR)
+        {
+            set_led_gpio(LED_FAN_ALARM, SS_ENABLE);
+        }
+#endif
+
+        if (a_reg->bits.OVR_TEMP)
+        {
+            // --->DC_RUN映射为DB9的过温输出
+            set_led_gpio(LED_DC_RUN,SS_ENABLE);
+        }
+        
+        set_led_gpio(LED_ALARM, SS_ENABLE);
+
+        log_e("amp start protect.");
+    }
+}
+
+static void soft_vswr_cb(void *arg)
+{
+    flex_button_t *btn = (flex_button_t *)arg;
+    log_v("id: [%s]  event: [%-18s]",
+          enum_btn_id_string[btn->id],
+          enum_event_string[btn->event]);
+
+    if (btn->event == FLEX_BTN_PRESS_LONG_HOLD)
+    {
+        set_status_reg(btn->id, 1);
+        log_w("%s 触发过驻波保护", enum_btn_id_string[btn->id]);
+    }
+    else if (btn->event == FLEX_BTN_PRESS_LONG_HOLD_UP)
+    {
+        if (p_device->dev_param->clear_reg.bits.OVR_VSWR)
+        {
+            set_status_reg(btn->id, 0);
+            log_d("%s 解除过驻波保护", enum_btn_id_string[btn->id]);
+        }
+    }
+}
+
+static void soft_other_cb(void *arg)
+{
+    flex_button_t *btn = (flex_button_t *)arg;
+    log_v("id: [%s]  event: [%-18s]",
+          enum_btn_id_string[btn->id],
+          enum_event_string[btn->event]);
+
+    if (btn->id == PWR_CTR) //功率指示
+    {
+        if (btn->event == FLEX_BTN_PRESS_SHORT_START)
+        {
+           // set_led_gpio(LED_PWR_RUN, SS_ENABLE);
+        }
+        else if (btn->event == FLEX_BTN_PRESS_SHORT_UP ||
+                 btn->event == FLEX_BTN_PRESS_LONG_HOLD_UP ||
+                 btn->event == FLEX_BTN_PRESS_LONG_UP)
+        {
+            //set_led_gpio(LED_PWR_RUN, SS_DISABLE);
+        }
+    }
+    else
+    {
+        if (btn->event == FLEX_BTN_PRESS_LONG_HOLD)
+        {
+            set_status_reg(btn->id, 1);
+            log_e("%s 异常.", enum_btn_id_string[btn->id]);
+        }
+        else if (btn->event == FLEX_BTN_PRESS_LONG_HOLD_UP)
+        {
+            // set_status_reg(btn->id, 0);
+            log_d("%s 正常.", enum_btn_id_string[btn->id]);
+        }
+    }
+}
+
+static void ovr_temp_soft_cb(void *arg)
+{
+    flex_button_t *btn = (flex_button_t *)arg;
+    log_v("id: [%s]  event: [%-18s]",
+          enum_btn_id_string[btn->id], enum_event_string[btn->event]);
+
+    if (btn->event == FLEX_BTN_PRESS_LONG_HOLD)
+    {
+        set_status_reg(btn->id, 1);
+        log_w("%s 触发过温保护", enum_btn_id_string[btn->id]);
+    }
+    else if (btn->event == FLEX_BTN_PRESS_LONG_HOLD_UP)
+    {
+        if (p_device->dev_param->clear_reg.bits.OVR_TEMP)
+        {
+            set_status_reg(btn->id, 0);
+            log_d("%s 解除过温保护", enum_btn_id_string[btn->id]);
+        }
+    }
+}
+
+static void soft_current_cb(void *arg)
+{
+    flex_button_t *btn = (flex_button_t *)arg;
+    log_v("id: [%s]  event: [%-18s]",
+          enum_btn_id_string[btn->id],
+          enum_event_string[btn->event]);
+
+    if (btn->event == FLEX_BTN_PRESS_LONG_HOLD)
+    {
+        log_e("%s 电流异常.", enum_btn_id_string[btn->id]);
+        set_status_reg(btn->id, 1);
+    }
+    else if (btn->event == FLEX_BTN_PRESS_LONG_HOLD_UP)
+    {
+        if (p_device->dev_param->clear_reg.bits.OVR_CURR)
+        {
+            set_status_reg(btn->id, 0);
+            log_d("%s 电流正常.", enum_btn_id_string[btn->id]);
+        }
+    }
+}
+
+static void hardware_cb(void *arg)
+{
+    const flex_button_t *btn = (flex_button_t *)arg;
+
+    log_v("id: [%s]  event: [%-18s]",
+          enum_btn_id_string[btn->id],
+          enum_event_string[btn->event]);
+
+    if (btn->event == FLEX_BTN_PRESS_LONG_HOLD)
+    {
+        log_w("%s 异常", enum_btn_id_string[btn->id]);
+        set_status_reg(btn->id, 1);
+    }
+    else if (FLEX_BTN_PRESS_LONG_HOLD_UP == btn->event)
+    {
+        if (p_device->dev_param->clear_reg.bits.ERR_HARD)
+        {
+            set_status_reg(btn->id, 0);
+        }
+        log_d("%s 正常", enum_btn_id_string[btn->id]);
+    }
+}
+
+static void user_button_init(void)
+{
+    int i;
+
+    const uint8_t link_num = p_device->dev_param->link_dev_info.num;
+
+    memset(&user_button[0], 0x0, sizeof(user_button));
+
+#define REG_CALLBACK(read, cb_fun)         \
+    user_button[i].usr_button_read = read; \
+    user_button[i].cb = cb_fun
+
+    for (i = 0; i < USER_BUTTON_MAX; i++)
+    {
+        user_button[i].id = i;
+        user_button[i].pressed_logic_level = 1;
+
+        user_button[i].short_press_start_tick = FLEX_MS_TO_SCAN_CNT(100);
+        user_button[i].long_press_start_tick = FLEX_MS_TO_SCAN_CNT(300);
+        user_button[i].long_hold_start_tick = FLEX_MS_TO_SCAN_CNT(500);
+
+        if ((OVER_TEMP_DR <= i) && (i <= (OVER_TEMP_DR + link_num)))
+        {
+            user_button[i].long_hold_start_tick = FLEX_MS_TO_SCAN_CNT(3000);
+            REG_CALLBACK(soft_temp_read, ovr_temp_soft_cb);
+        }
+
+        if ((OVER_VSWR_DR <= i) && (i <= (OVER_VSWR_DR)))//只有最终功率，将过驻波映射到驱动
+        {
+            REG_CALLBACK(soft_vswr_read, soft_vswr_cb);
+        }
+
+        if ((OVER_CURRENT_DR <= i) && (i <= (OVER_CURRENT_DR + link_num)))
+        {
+            REG_CALLBACK(soft_current_read, soft_current_cb);
+        }
+
+        if ((ABNORMAL_DR <= i) && (i <= ABNORMAL_DR + link_num)) //硬件信号检测
+        {
+            REG_CALLBACK(hardware_read, hardware_cb);
+        }
+
+        if ((FAN_ALARM <= i) && (i <= PWR_CTR)) //其它
+        {
+            REG_CALLBACK(soft_other_read, soft_other_cb);
+        }
+
+        flex_button_register(&user_button[i]);
+    }
+}
+
+static void updata_times(run_times_t *times, uint32_t ms)
+{
+#define SS 1000
+#define MI (SS * 60)
+
+#define HH (MI * 60)
+#define DD (HH * 24)
+
+    uint8_t day = ms / DD;
+    uint8_t hour = (ms - day * DD) / HH;
+    uint8_t minute = (ms - day * DD - hour * HH) / MI;
+    uint8_t second = (ms - day * DD - hour * HH - minute * MI) / SS;
+    uint16_t millisecond = ms - day * DD - hour * HH - minute * MI - second * SS;
+
+    times->day = day;
+    times->hour = hour;
+    times->min = minute;
+    times->s = second;
+    times->ms = millisecond;
+}
+
+static uint8_t *get_times_string(const run_times_t *times)
+{
+    static char times_str[16] = {0};
+    sprintf(times_str, "%02dd %02dh %02dm %02ds", times->day, times->hour, times->min, times->s);
+    return (uint8_t *)times_str;
+}
+
+static void set_fan_speed(int16_t temp_10x)
+{
+    int16_t pwm_value;
+    uint8_t mode = p_device->sys_ctrl_reg.bits.FAN_CTRL_MODE;
+
+    //手动控制
+    if(p_device->dev_param->sr.bits.FAN_CTRL == 1)
+    {
+        pwm_value = p_device->dev_param->fan_duty * 10;
+        
+        SET_FAN_DUTY(pwm_value);
+        return;
+    }
+
+    //自动控制
+    pwm_value = temp_10x <= 180 ? 1 : get_fan_pwm_duty(p_dev_storage_info->fan_ctrl_kb, temp_10x, mode);
+    pwm_value = pwm_value <= 1 ? 1 : (pwm_value >= 990 ? 990 : pwm_value);
+    //设置PWM占空比
+    
+    
+    SET_FAN_DUTY(pwm_value);
+    p_device->dev_param->fan_duty = pwm_value * .1f;
+}
+
+dev_interface_t dev_interface = {
+    .set_fan_pwm = set_fan_speed,
+    .update_times = updata_times,
+    .get_times_string = get_times_string,
+    .set_amp_en = NULL,
+};

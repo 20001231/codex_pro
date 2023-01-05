@@ -1,0 +1,155 @@
+/*
+ * @Author       : sansi
+ * @Date         : 2021-10-26 11:14:48
+ * @LastEditors  : sansi
+ * @LastEditTime : 2022-08-26 15:09:15
+ * @FilePath     : \MDK-ARMd:\hqf\code\8compound1\slave_arm\f30x\core\src\gd32f30x_it.c
+ * @brief        :  
+ */
+
+#include "gd32f30x_it.h"
+#include "main.h"
+#include "systick.h"
+#include "usart.h"
+//#include "EventRecorder.h"              // Keil.ARM Compiler::Compiler:Event Recorder
+
+/*!
+    \brief      this function handles NMI exception
+    \param[in]  none
+    \param[out] none
+    \retval     none
+*/
+void NMI_Handler(void)
+{
+}
+
+/*!
+    \brief      this function handles HardFault exception
+    \param[in]  none
+    \param[out] none
+    \retval     none
+*/
+void HardFault_Handler(void)
+{
+    /* if Hard Fault exception occurs, go to infinite loop */
+    while (1)
+    {
+    }
+}
+
+/*!
+    \brief      this function handles MemManage exception
+    \param[in]  none
+    \param[out] none
+    \retval     none
+*/
+void MemManage_Handler(void)
+{
+    /* if Memory Manage exception occurs, go to infinite loop */
+    while (1)
+    {
+    }
+}
+
+/*!
+    \brief      this function handles BusFault exception
+    \param[in]  none
+    \param[out] none
+    \retval     none
+*/
+void BusFault_Handler(void)
+{
+    /* if Bus Fault exception occurs, go to infinite loop */
+    while (1)
+    {
+    }
+}
+
+/*!
+    \brief      this function handles UsageFault exception
+    \param[in]  none
+    \param[out] none
+    \retval     none
+*/
+void UsageFault_Handler(void)
+{
+    /* if Usage Fault exception occurs, go to infinite loop */
+    while (1)
+    {
+    }
+}
+
+/*!
+    \brief      this function handles SVC exception
+    \param[in]  none
+    \param[out] none
+    \retval     none
+*/
+//void SVC_Handler(void)
+//{
+//}
+
+/*!
+    \brief      this function handles DebugMon exception
+    \param[in]  none
+    \param[out] none
+    \retval     none
+*/
+void DebugMon_Handler(void)
+{
+}
+
+/*!
+    \brief      this function handles PendSV exception
+    \param[in]  none
+    \param[out] none
+    \retval     none
+*/
+//void PendSV_Handler(void)
+//{
+//}
+
+/*!
+    \brief      this function handles SysTick exception
+    \param[in]  none
+    \param[out] none
+    \retval     none
+*/
+// void SysTick_Handler(void)
+// {
+//     delay_decrement();
+// }
+
+void TIMER5_IRQHandler(void)
+{
+    if (RESET != timer_flag_get(TIMER5, TIMER_FLAG_UP))
+    {
+        timer_flag_clear(TIMER5, TIMER_FLAG_UP);
+        delay_decrement();
+    }
+}
+
+extern void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size);
+
+void USART0_IRQHandler(void)
+{
+    if (RESET != usart_interrupt_flag_get(USART0, USART_INT_FLAG_IDLE))
+    {
+        usart_flag_clear(USART0, USART_FLAG_IDLE);
+        usart_data_receive(USART0);
+        usart_rx_flag = 0x00000001;
+    }
+}
+
+void USART2_IRQHandler(void)
+{
+    if (RESET != usart_interrupt_flag_get(USART2, USART_INT_FLAG_IDLE))
+    {
+        usart_flag_clear(USART2, USART_FLAG_IDLE);
+        usart_data_receive(USART2);
+        HAL_UARTEx_RxEventCallback(&huart3, 0);
+    }
+}
+
+
+

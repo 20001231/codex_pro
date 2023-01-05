@@ -1,0 +1,19 @@
+#备份文件
+*.bak
+#库文件
+Drivers/
+*.uvguix.*
+#编译文件
+!*.sct
+output/
+JLinkLog.txt
+#vscode
+*.log
+*.log.*
+demo/
+
+#python build
+__pycache__/*
+dist/
+build/
+*.spec

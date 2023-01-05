@@ -1,0 +1,27 @@
+{
+    "files.associations": {
+        "main.h": "c",
+        "gd32f30x.h": "c",
+        "adc.h": "c",
+        "gpio.h": "c",
+        "usart.h": "c",
+        "bsp_usart.h": "c",
+        "includes.h": "c",
+        "bsp_mem_manage.h": "c",
+        "dev_manage.h": "c",
+        "ss_parser.h": "c",
+        "ss_def.h": "c",
+        "type_traits": "c",
+        "xtr1common": "c",
+        "cstddef": "c",
+        "limits": "c",
+        "flexible_button.h": "c",
+        "bsp_protect_reg.h": "c",
+        "shell.h": "c",
+        "shell_cfg.h": "c",
+        "rw_flash.h": "c",
+        "msg_flag_def.h": "c",
+        "stdint.h": "c",
+        "lwrb.h": "c"
+    }
+}

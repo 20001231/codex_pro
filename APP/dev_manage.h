@@ -1,0 +1,46 @@
+/*
+ * @Author       : sansi
+ * @Date         : 2021-09-15 09:47:29
+ * @LastEditors  : sansi
+ * @LastEditTime : 2022-10-08 17:02:25
+ * @FilePath     : \BP085_C1\APP\dev_manage.h
+ * @brief        :
+ */
+#ifndef __DEV_MANGE_H__
+#define __DEV_MANGE_H__
+
+#include "ss_parser.h"
+#include "bsp_cpu_adc.h"
+#include "my_math.h"
+
+
+
+/*  macro -------------------------------------------------------------*/
+void device_init(dev_manage_t *dev, dev_interface_t *interface);
+
+extern dev_manage_t *p_device;
+
+void all_modules_sr_update();
+
+void soft_reset_mcu(void);
+
+uint8_t set_led_gpio(uint8_t led, uint8_t en);
+uint8_t set_elc_gpio(uint8_t bin);
+uint8_t set_att_gpio(uint8_t bin);
+uint8_t amp_protect_gpio(uint8_t en);
+
+uint8_t dc_pwr_en_gpio(uint8_t en);
+uint8_t set_amp_en_gpio(uint8_t en);
+
+uint8_t update_power_att(void);
+
+uint8_t set_elc_base_band(uint8_t band);
+
+void update_th_info(void);
+
+__STATIC_FORCEINLINE uint8_t get_dev_protect_status(void)
+{
+    return p_device->dev_param->sr.bits.PROTECTED;
+}
+
+#endif

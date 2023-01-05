@@ -1,0 +1,253 @@
+/*
+ * @Author       : sansi
+ * @Date         : 2021-03-29 09:48:51
+ * @LastEditors  : sansi
+ * @LastEditTime : 2022-12-15 11:37:13
+ * @FilePath     : \MDK-ARMd:\hqf\code\BP085_C1\APP\dev_manage.c
+ * @brief        :  
+ */
+
+#define LOG_TAG "dev-man"
+#include "includes.h"
+#include "..\config\config.h"
+#include "rw_flash.h"
+#include "rw_conf.h"
+
+//设备
+CCMRAM dev_manage_t device = {0};
+
+int test_size = sizeof(dev_manage_t);
+
+//功放设备参数
+static CCMRAM amp_module_t modules_param[AMP_LAST + 1] = {0};
+
+extern osThreadId_t DebugThread_id;
+
+//按下异常
+//高电平异常
+
+static run_times_t s_run_times;
+static dev_param_t s_dev_param;
+
+/**
+ * @brief    设备初始化
+ * @param    {dev_manage_t} *dev
+ * @param    {dev_interface_t} *interface
+ * @return   {*}
+ * @author   sansi
+ */
+void device_init(dev_manage_t *dev, dev_interface_t *interface)
+{
+    memset(dev, 0, sizeof(dev_manage_t));
+
+    dev->modules = modules_param;
+    dev->interface = interface;
+    dev->run_times = &s_run_times;
+    dev->dev_param = &s_dev_param;
+    
+    dev->dev_param->link_dev_info.num = AMP_LAST;
+    
+    void init_threshold_info();
+    init_threshold_info();
+    
+    //更新阈值信息
+    update_th_info();
+
+    dev->sys_ctrl_reg.word = p_dev_storage_info->sys_ctrl_reg;
+}
+
+/**
+ * @brief    从Flash中读取更新阈值信息
+ * @return   {*}
+ * @author   sansi
+ */
+void update_th_info(void)
+{
+
+    threshold_info_t  *th_info = p_device->p_threshold_info;
+    uint16_t *stoge_th = p_dev_storage_info->protected_th;
+
+    th_info->temp_10x = stoge_th[TH_TEMP_OVER] ;
+    th_info->vswr_10x = stoge_th[TH_VSWR_OVER] ;
+    th_info->current_10x = stoge_th[TH_CUR_OVER];
+    th_info->pin_10x = stoge_th[TH_PIN_OVER];
+    th_info->pwr_ctr_10x = stoge_th[TH_PWR_CTR_OVER];
+    th_info->dBm_err_10x = stoge_th[TH_PWR_ERR_OVER];
+    th_info->diff_cur_10x = stoge_th[TH_CUR_DIF_OVER];  
+    th_info->dr_current_10x = stoge_th[TH_DR_OC];
+    th_info->monitor_amp_mv = stoge_th[TH_VOLT_VOER]*100;
+    th_info->spwr_of_vswr_10x = stoge_th[TH_SPWR_OF_VSWR];
+
+}
+
+/**
+ * @brief    初始化Flash的默认参数
+ * @return   {*}
+ * @author   sansi
+ */
+void init_flash_param()
+{
+    //检波参数相关
+    memcpy(p_dev_storage_info->pin_kb, (float[]){0, 0, 0, 0, 0, 0}, 4 * 6);
+
+    //保护阈值相关
+    uint16_t protected_th[16];
+
+    memset(protected_th,0xff,sizeof(protected_th));
+
+#define X(def, val, th) protected_th[def] = th;
+    LIST_OF_SAVE_TH
+#undef X
+
+    memcpy(p_dev_storage_info->protected_th, protected_th, sizeof(protected_th));
+
+    // alc mgc 相关
+    memcpy(p_dev_storage_info->alc_th, (uint8_t[]){30, 60, 50, 0xff}, 4);
+
+    //风扇，温度参数相关
+    memcpy(p_dev_storage_info->fan_ctrl_kb, (float[]){2, -200, 81, 0.003, -0.9248, 1960}, 4 * 6);
+
+    //系统参数控制相关
+    sys_ctrl_reg_t reg = {.word = 0};
+    p_dev_storage_info->sys_ctrl_reg = 0;
+
+    //end
+}
+
+void all_modules_sr_update(void)
+{
+    amp_module_t *all = &p_device->all_module_info;
+    amp_module_t *one = p_device->modules;
+
+    uint8_t reg = 0;
+
+    for (uint8_t i = AMP_DR; i < AMP_LAST; i++)
+    {
+        reg |= one->sr.word;
+        one++;
+    }
+
+#if defined(BP124)
+    //bp124无过驻波功能，因此将过驻波映射为风扇告警
+    all->sr.bits.OVR_VSWR = p_device->other_alarm_reg.bits.ERR_FAN;
+
+#endif
+
+    all->sr.word |= reg;
+}
+
+dev_manage_t *p_device = &device;
+
+/**
+ * @brief    复位MCU
+ * @param    {*}
+ * @return   {*}
+ * @author   sansi
+ */
+void soft_reset_mcu(void)
+{
+    __disable_irq();
+    NVIC_SystemReset();
+    while (1)
+    {
+    }
+}
+
+/**
+ * @brief    设置功放使能，高电平有效
+ * @param    {uint8_t} en
+ * @return   {*}
+ * @author   sansi
+ */
+uint8_t set_amp_en_gpio(uint8_t en)
+{
+    gpio_bit_write(Enable_PA_ALL_GPIO_Port, Enable_PA_ALL_Pin, en);
+    return 0;
+}
+
+/**
+ * @brief    DC电源使能控制,高电平有效
+ * @param    {uint8_t} en
+ * @return   {*}
+ * @author   sansi
+ */
+uint8_t dc_pwr_en_gpio(uint8_t en)
+{
+    gpio_bit_write(dc_pwr_en_GPIO_Port, dc_pwr_en_Pin, en);
+    return 0;
+}
+
+/**
+ * @brief    功放保护，给保护信号，高电平保护
+ * @param    {*}
+ * @return   {*}
+ * @author   sansi
+ */
+uint8_t amp_protect_gpio(uint8_t en)
+{
+    //gpio_bit_write(PROTECT_PA_ALL_GPIO_Port, PROTECT_PA_ALL_Pin, en);
+    
+    return 0;
+}
+
+/**
+ * @brief    获取温度补偿ATT
+ * @param    {int16_t} temp10x
+ * @return   {uint8_t}
+ * @author   sansi
+ */
+uint8_t get_tcatt(int16_t temp10x)
+{
+    uint8_t tcatt = 12;
+
+    if (p_device->dev_param->sr.bits.CAL_PWR)
+    {
+        //校准模式下固定衰减，不根据温度补偿
+        tcatt = 12;
+    }
+    else
+    {
+        tcatt = 12;
+        //根据温度补偿ATT
+    }
+    log_v("温补: %d", tcatt);
+    return tcatt;
+}
+
+/**
+ * @brief    设置衰减引脚
+ * @param    {uint8_t} bin
+ * @return   {*}
+ * @author   sansi
+ */
+uint8_t set_att_gpio(uint8_t bin)
+{
+    // if (bin >= 30 * 4)
+    // {
+    //     bin = 30 * 4;
+    // }
+
+//    GPIOE->BSRR = 0XFF000000;
+//    GPIOE->BSRR = 0XFF000000 | (bin << 8);
+    return bin;
+}
+
+/**
+ * @brief    设置led电平 高电平有效
+ * @param    {uint8_t} led
+ * @param    {uint8_t} en
+ * @return   {*}
+ * @author   sansi
+ */
+uint8_t set_led_gpio(uint8_t led, uint8_t en)
+{
+    extern const uint32_t gpio[LED_LAST][2];
+
+    if (led < LED_LAST)
+    {
+        gpio_bit_write(gpio[led][0], gpio[led][1], en);
+        return 0;
+    }
+
+    return -1;
+}
