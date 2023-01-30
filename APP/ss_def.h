@@ -2,8 +2,8 @@
  * @Author       : sansi
  * @Date         : 2021-09-22 19:04:56
  * @LastEditors  : sansi
- * @LastEditTime : 2022-12-15 11:36:09
- * @FilePath     : \MDK-ARMd:\hqf\code\BP085_C1\APP\ss_def.h
+ * @LastEditTime : 2023-01-11 13:25:37
+ * @FilePath     : \MDK-ARMd:\hqf\code\2023\bp130\APP\ss_def.h
  * @brief        :
  */
 #ifndef __SS_DEF_H
@@ -77,6 +77,7 @@ typedef union _amp_reg_t
         uint8_t OVR_VSWR : 1; //过驻波
         uint8_t ERR_HARD : 1; //功放硬件告警
         uint8_t OVR_VOLT : 1; //过压
+        uint8_t OVR_PIN : 1;  //过激励
     } bits;
 } amp_reg_t;
 

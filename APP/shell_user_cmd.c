@@ -34,7 +34,7 @@ static void version(void)
                        "\r\n编译日期: %d-%02d-%02d"
                        "\r\n设备编号: %s-#%04X",
                VERISION,
-               year, MONTH + 1, day,
+               year, MONTH, day,
                DEV_CODE, DEV_NUM);
 }
 SHELL_EXPORT_CMD(SHELL_CMD_PERMISSION(0) | SHELL_CMD_TYPE(SHELL_TYPE_CMD_FUNC) | SHELL_CMD_DISABLE_RETURN, version, version, version);
@@ -78,7 +78,7 @@ static void dis_adc_value(void)
 
     strncat(ch_str, "\r\n", 2);
 
-    for (size_t i = 0; i < 4; i++)
+    for (size_t i = 0; i < 2; i++)
     {
         strncat(adc_str[i], "\r\n", 2);
         shellWriteString(&shell, str_adc_head[i]);

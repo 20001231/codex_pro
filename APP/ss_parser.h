@@ -2,8 +2,8 @@
  * @Author       : sansi
  * @Date         : 2021-09-15 11:04:18
  * @LastEditors  : sansi
- * @LastEditTime : 2022-12-15 10:13:46
- * @FilePath     : \MDK-ARMd:\hqf\code\BP085_C1\APP\ss_parser.h
+ * @LastEditTime : 2023-01-11 13:31:45
+ * @FilePath     : \MDK-ARMd:\hqf\code\2023\bp130\APP\ss_parser.h
  * @brief        :
  */
 #ifndef __SS_PARSER_H__
@@ -27,10 +27,11 @@ typedef enum
   X(READ_AMP_STATUS, , "查询功放状态")       \
   X(READ_MODEL_INFO, , "查询功放模块信息")   \
   X(READ_MODEL_STATUS, , "查询功放模块状态") \
+  X(READ_AMP_PIN, , "查询PIN")               \
   X(SET_ATT, = 0x10, "设置增益")             \
   X(RST_DEV, , "复位设备")                   \
   X(SET_AMP_EN, = 0x20, "功放使能")          \
-  X(FAN_CTRL, , "风扇控制")                \
+  X(FAN_CTRL, , "风扇控制")                  \
   X(SET_ALC_VALUE, = 0x40, "设置ALC功率")    \
   X(SAVE_2_FLASH, = 0x50, "存Flash")         \
   X(SET_CONF_INFO, , "配置信息")             \

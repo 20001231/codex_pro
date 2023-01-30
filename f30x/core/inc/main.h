@@ -2,8 +2,8 @@
  * @Author       : sansi
  * @Date         : 2021-10-26 11:14:48
  * @LastEditors  : sansi
- * @LastEditTime : 2022-08-26 13:18:49
- * @FilePath     : \MDK-ARMd:\hqf\code\8compound1\slave_arm\f30x\core\inc\main.h
+ * @LastEditTime : 2023-01-11 14:10:52
+ * @FilePath     : \MDK-ARMd:\hqf\code\2023\bp130\f30x\core\inc\main.h
  * @brief        :  
  */
 
@@ -16,6 +16,20 @@
 
 void SS_MspInit();
 
+
+typedef struct _pid_dev_manage_t //设备管理
+{
+    uint16_t ctrl_code; //当前控制命令
+    uint16_t alc;       //当前ALC设置值
+    uint16_t mgc;       //当前agc值
+    int16_t set_bin;   //当前ALC目标值，对应电压
+
+    volatile uint16_t limit_flag : 1;
+    volatile uint16_t enable_flag : 1;
+} pid_dev_manage_t;
+
+
+extern pid_dev_manage_t pid_device;
 
 
 /* Private defines -----------------------------------------------------------*/

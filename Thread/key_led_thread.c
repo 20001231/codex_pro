@@ -2,8 +2,8 @@
  * @Author       : sansi
  * @Date         : 2021-09-15 09:47:26
  * @LastEditors  : sansi
- * @LastEditTime : 2023-01-05 16:54:32
- * @FilePath     : \bp130\Thread\key_led_thread.c
+ * @LastEditTime : 2023-01-29 09:39:52
+ * @FilePath     : \MDK-ARMd:\hqf\code\2023\bp130\Thread\key_led_thread.c
  * @brief        :
  */
 #define LOG_TAG "event"
@@ -127,11 +127,11 @@ void KeyLedThread(void const *argument)
     //运行指示灯
     set_led_gpio(LED_PWR_RUN, SS_DISABLE); 
 
-    extern osThreadId_t SlaveThread_id;
+    //extern osThreadId_t SlaveThread_id;
 
-    osThreadFlagsSet(SlaveThread_id,MSG_CTRL_THREAD_RUN);
+    //osThreadFlagsSet(SlaveThread_id,MSG_CTRL_THREAD_RUN);
 
-    osTimerStart(once_id, 500U);
+    //osTimerStart(once_id, 500U);
 
 
     for (;;)
@@ -155,9 +155,9 @@ void KeyLedThread(void const *argument)
 
         }
 
-        //dc_switch_ctrl();
-        gui_ctrl(50);// 0.5s 更新一次屏幕参数
-        fan_ctrl(500);// pwm调速，5s一次
+        // dc_switch_ctrl();
+        // gui_ctrl(50);// 0.5s 更新一次屏幕参数
+        // fan_ctrl(500);// pwm调速，5s一次
 
     }
 }
@@ -241,7 +241,7 @@ static void dc_switch_ctrl(void)
             dc_pwr_en_gpio(SS_ENABLE);
             set_led_gpio(LED_PWR_RUN, SS_ENABLE);
 #if defined(ONE_ARM)
-            set_att_gpio(0);
+            //set_att_gpio(0);
 #else
             uint32_t tmp = SCMD_MGC;
             p_device->mgc_2x = 0;
@@ -278,33 +278,6 @@ static void amp_protect(void)
 
         //保护标志
         p_device->dev_param->sr.bits.PROTECTED = 1;
-
-        //更新屏幕标志
-        uint32_t param = GUI_UPD_PARTS;
-        osMessageQueuePut(GUI_MsgQueue_id, &param, 0U, 0U);
-
-#if defined(BP124)
-
-        if (a_reg->bits.OVR_TEMP)
-        {
-            // bp124--->过温连接到驻波保护灯指示
-            set_led_gpio(LED_VSWR, SS_ENABLE);
-        }
-
-        // bp124--->无过驻波，风扇告警替代过驻波
-        if (a_reg->bits.OVR_VSWR)
-        {
-            set_led_gpio(LED_FAN_ALARM, SS_ENABLE);
-        }
-#endif
-
-        if (a_reg->bits.OVR_TEMP)
-        {
-            // --->DC_RUN映射为DB9的过温输出
-            set_led_gpio(LED_DC_RUN,SS_ENABLE);
-        }
-        
-        set_led_gpio(LED_ALARM, SS_ENABLE);
 
         log_e("amp start protect.");
     }

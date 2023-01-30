@@ -2,8 +2,8 @@
  * @Author       : sansi
  * @Date         : 2021-09-27 15:08:46
  * @LastEditors  : sansi
- * @LastEditTime : 2022-11-25 14:40:03
- * @FilePath     : \BP085_C1\slave_arm\config\config.h
+ * @LastEditTime : 2023-01-06 11:38:46
+ * @FilePath     : \MDK-ARMd:\hqf\code\2023\bp130\config\config.h
  * @brief        :  
  */
 #ifndef __CONFIG_H
@@ -37,12 +37,12 @@
 //   <o>ADC1 CH NUM <0-16>
 //   <i> Defines the ADC1 channel num.
 //   <i> Default: 0
-#define ADC1_CH_NUM 4
+#define ADC1_CH_NUM 2
 
 //   <o>ADC2 CH NUM <0-16>
 //   <i> Defines the ADC2 channel num.
 //   <i> Default: 0
-#define ADC2_CH_NUM 3
+#define ADC2_CH_NUM 4
 
 #if ADC2_CH_NUM > 0
 #define USE_CPU_ADC2

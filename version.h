@@ -1,22 +1,88 @@
+/*
+ * @Author       : sansi
+ * @Date         : 2023-01-05 14:46:38
+ * @LastEditors  : sansi
+ * @LastEditTime : 2023-01-09 10:01:13
+ * @FilePath     : \MDK-ARMd:\hqf\code\2023\bp130\version.h
+ * @brief        :  
+ */
 #ifndef VERSION_H
 #define VERSION_H
 
-#define VERISION    "v1.0-slave-r26-4ae76b0e3"
+
+//auto version ctrl start
+
+#define MONTH              01 
+#define PATCH_VER          1 
+#define MINOR_VER          0 
+#define MAJOR_VER          1 
+#define SHORT_VERSION      "1.0.1" 
+#define VERISION           "v1.0.1-8efa0038d" 
+
+//auto version ctrl end
 
 #define YEAR ((((__DATE__[7] - '0') * 10 + (__DATE__[8] - '0')) * 10 + (__DATE__[9] - '0')) * 10 + (__DATE__[10] - '0'))
 
-#define MONTH (__DATE__[2] == 'n'   ? (__DATE__[0] == 'J' ? 5 : 0) \
-               : __DATE__[2] == 'b' ? 1                            \
-               : __DATE__[2] == 'r' ? (__DATE__[0] == 'M' ? 2 : 3) \
-               : __DATE__[2] == 'y' ? 4                            \
-               : __DATE__[2] == 'l' ? 6                            \
-               : __DATE__[2] == 'g' ? 7                            \
-               : __DATE__[2] == 'p' ? 8                            \
-               : __DATE__[2] == 't' ? 9                            \
-               : __DATE__[2] == 'v' ? 10                           \
-                                    : 11)
 
 #define DAY ((__DATE__[4] == ' ' ? 0 : __DATE__[4] - '0') * 10 + (__DATE__[5] - '0'))
 
+
 #endif // VERSION_H
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 

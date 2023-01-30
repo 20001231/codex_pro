@@ -2,8 +2,8 @@
  * @Author       : sansi
  * @Date         : 2021-10-20 16:25:16
  * @LastEditors  : sansi
- * @LastEditTime : 2023-01-05 17:07:28
- * @FilePath     : \bp130\APP\user_cmds.c
+ * @LastEditTime : 2023-01-29 10:01:15
+ * @FilePath     : \MDK-ARMd:\hqf\code\2023\bp130\APP\user_cmds.c
  * @brief        :
  */
 #define LOG_TAG "user_cmds"
@@ -96,17 +96,11 @@ static void set_alc(uint8_t code, const uint8_t *data, uint8_t len)
     {
         p_device->alc_10x = alc_value;
 
-//        if(p_device->slave_dev.sr.bits.lock == 0)
-//        {
-//            uint32_t tmp = SCMD_ALC;
-//            osMessageQueuePut(Slave_MsgQueue_id, &tmp, 10U, 0U);
-//            p_device->slave_dev.last_cmd = SCMD_ALC;
-//            log_v("send alc MessageQueue");
-//        }
-//        else
-//        {
-//            log_v("not send alc MessageQueue,slave ctrl locked");
-//        }
+        pid_device.ctrl_code = code;
+        pid_device.alc = alc_value;
+        pid_device.set_bin = DBM_2_BIN(alc_value);
+        pid_device.enable_flag = 1;
+
     }
     else
     {
@@ -134,7 +128,7 @@ static void set_slave_att(uint16_t att_hex)
 
 static void set_master_att(uint16_t att_hex)
 {
-    set_att_gpio(att_hex);
+    set_att(att_hex);
 
     const uint8_t setOk[] = {0x7E, 0x7E, 0x08, 0x90, 0x98, 0x00, 0x0A, 0x0D};
     m_interface.write(setOk, sizeof(setOk));
@@ -154,6 +148,7 @@ static void set_gain(uint8_t code, const uint8_t *data, uint8_t len)
     uint8_t att_hex = *((uint8_t *)data);
     uint16_t mgc_max = p_dev_storage_info->mgc_max[0] * 4;
 
+    // if MGC function is disableed
     if(!p_device->sys_ctrl_reg.bits.MGC_ENABLE)
     {
         return;
@@ -161,11 +156,14 @@ static void set_gain(uint8_t code, const uint8_t *data, uint8_t len)
 
     if ((att_hex <= mgc_max)) // 0.5dB 步进,协议为0.25dB步进
     {
-#if defined(ONE_ARM)
+        pid_device.ctrl_code = code;
+
+        pid_device.enable_flag = 0;
+
+        //预衰减是否加上？
+        pid_device.mgc = att_hex;
+
         set_master_att(att_hex);
-#else
-        set_slave_att(att_hex);
-#endif
     }
     else
     {
@@ -429,24 +427,12 @@ static void cb_fan_ctrl(uint8_t code, const uint8_t *data, uint8_t len)
     log_v(m_interface.cmd_translate(code));
 }
 
-static void cb_sys_ctrl_reg(uint8_t code, const uint8_t *data, uint8_t len)
-{
-    uint32_t reg = *((uint32_t *)data);
-
-    p_dev_storage_info->sys_ctrl_reg = reg;
-    p_device->sys_ctrl_reg.word = reg;
-
-    //pass  
-
-}
 
 static void cb_read_adc_volt(uint8_t code, const uint8_t *data, uint8_t len)
 {
 
     extern AdcInfo_T *p_adc1_info;
     extern AdcInfo_T *p_adc2_info;
-    // extern CCMRAM AdcInfo_T *p_ad7888_0;
-    // extern CCMRAM AdcInfo_T *p_ad7888_1;
 
     static adc_info_t adc_info={0};
 
@@ -457,14 +443,35 @@ static void cb_read_adc_volt(uint8_t code, const uint8_t *data, uint8_t len)
 
     memcpy(adc_info.adc0, p_adc1_info->value_mv, 2 * 8);
     memcpy(adc_info.adc1, p_adc2_info->value_mv, 2 * 8);
-    // memcpy(adc_info.spi0, p_ad7888_0->value_mv, 2 * 8);
-    // memcpy(adc_info.spi1, p_ad7888_1->value_mv, 2 * 8);
+
+
+    //没有ad7888
+    memset(adc_info.spi0, 0, 2 * 8);
+    memset(adc_info.spi1, 0, 2 * 8);
 
     adc_info.check = check_sum_16(&adc_info.frame_len, adc_info.frame_len - 6);
 
     m_interface.write((const uint8_t *)&adc_info, sizeof(adc_info));
     log_v(m_interface.cmd_translate(code));
 
+}
+
+static void cb_read_pin(uint8_t code, const uint8_t *data, uint8_t len)
+{
+    uint8_t send[] = {0x7e, 0x7e, 0x0a, 0x86, 0x00, 0x00, 0x00, 0x00, 0x0a, 0x0d};
+
+    int16_t pin_10x = p_device->pin_dBm * 10;
+
+    send[4] = pin_10x & 0xff;
+    send[5] = (pin_10x >> 8) & 0xff;
+
+    uint16_t sum_16 = check_sum_16(send + 2, sizeof(send) - 6);
+
+    send[sizeof(send) - 4] = sum_16 & 0xff;
+    send[sizeof(send) - 3] = (sum_16 >> 8) & 0xff;
+
+    m_interface.write((const uint8_t *)send, sizeof(send));
+    log_v(m_interface.cmd_translate(code));
 }
 
 static void cb_read_in_version(uint8_t code, const uint8_t *data, uint8_t len)
@@ -507,6 +514,7 @@ const bp_command_t bp078_commands[] = {
     {.ctrl_code = SET_AMP_EN, .callback = cb_set_amp_en},
     {.ctrl_code = READ_MODEL_INFO, .callback = cb_get_one_info},
     {.ctrl_code = READ_MODEL_STATUS, .callback = cb_get_one_status},
+    {.ctrl_code = READ_AMP_PIN, .callback = cb_read_pin},
     {.ctrl_code = SET_CONF_INFO, .callback = cb_conf_info},
     {.ctrl_code = SAVE_2_FLASH, .callback = cb_save_2_flash},
     {.ctrl_code = READ_AMP_INFO, .callback = reply_amp_info},

@@ -2,8 +2,8 @@
  * @Author       : sansi
  * @Date         : 2022-08-22 09:13:10
  * @LastEditors  : sansi
- * @LastEditTime : 2022-08-25 14:19:19
- * @FilePath     : \MDK-ARMd:\hqf\code\8compound1\slave_arm\f30x\core\inc\tim.h
+ * @LastEditTime : 2023-01-06 09:34:04
+ * @FilePath     : \MDK-ARMd:\hqf\code\2023\bp130\f30x\core\inc\tim.h
  * @brief        :  
  */
 
@@ -27,6 +27,7 @@ extern "C" {
 /* USER CODE END Private defines */
 
 void MX_TIM3_Init(void);
+void MX_TIM2_Init(void);
 
 /* USER CODE BEGIN Prototypes */
 

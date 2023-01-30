@@ -22,6 +22,9 @@
         "rw_flash.h": "c",
         "msg_flag_def.h": "c",
         "stdint.h": "c",
-        "lwrb.h": "c"
+        "lwrb.h": "c",
+        "dac.h": "c",
+        "gd32f30x_adc.h": "c",
+        "config.h": "c"
     }
 }

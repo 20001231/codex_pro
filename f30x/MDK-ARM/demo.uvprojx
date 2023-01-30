@@ -423,6 +423,11 @@
               <FileType>1</FileType>
               <FilePath>..\core\src\tim.c</FilePath>
             </File>
+            <File>
+              <FileName>dac.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\core\src\dac.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>

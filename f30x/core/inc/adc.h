@@ -2,8 +2,8 @@
  * @Author       : sansi
  * @Date         : 2021-10-27 14:16:59
  * @LastEditors  : sansi
- * @LastEditTime : 2021-10-27 14:28:01
- * @FilePath     : \MDK-ARMd:\hqf\code\GD32\temp\f30x\core\inc\adc.h
+ * @LastEditTime : 2023-01-06 11:25:06
+ * @FilePath     : \MDK-ARMd:\hqf\code\2023\bp130\f30x\core\inc\adc.h
  * @brief        :  
  */
 
@@ -34,6 +34,7 @@ typedef struct
 
 void MX_ADC1_Init(void);
 void MX_ADC2_Init(void);
+void MX_ADC3_Init(void);
 
 /* USER CODE BEGIN Prototypes */
 

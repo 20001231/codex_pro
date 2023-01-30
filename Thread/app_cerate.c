@@ -139,7 +139,7 @@ void CreateThread(void *arg)
 {
     AppObjCreate();
     
-    //init_flash_info(0);
+    init_flash_info(0);
     
     AppTaskCreate();
     osDelay(100);

@@ -1,3 +1,11 @@
+/*
+ * @Author       : sansi
+ * @Date         : 2023-01-05 14:46:34
+ * @LastEditors  : sansi
+ * @LastEditTime : 2023-01-06 14:16:45
+ * @FilePath     : \MDK-ARMd:\hqf\code\2023\bp130\BSP\src\bsp_cpu_adc.c
+ * @brief        :  
+ */
 #include "bsp_cpu_adc.h"
 #include "includes.h"
 #include "..\config\config.h"
@@ -5,26 +13,23 @@
 
 extern osThreadId_t DSPThread_id;
 
-
-
-uint16_t adc_buffer1[ADC1_CH_NUM][SAMP_CNT] __attribute__((aligned));
-
+uint16_t adc_buffer1[SAMP_CNT][ADC1_CH_NUM] __attribute__((aligned));
 
 CpuAdc_T tadc1 = {
     .ch_num = ADC1_CH_NUM,
     .sampling_times = SAMP_CNT,
-    .size = (SAMP_CNT)*ADC1_CH_NUM,
+    .size = SAMP_CNT * ADC1_CH_NUM,
     .buffer = (uint32_t *)adc_buffer1,
     .a = 0.1111};
 
 #if defined USE_CPU_ADC2
 
-SRAM1 static uint16_t adc_buffer2[SAMP_CNT + 4][ADC2_CH_NUM] __attribute__((aligned));
+static uint16_t adc_buffer2[SAMP_CNT][ADC2_CH_NUM] __attribute__((aligned));
 
 CpuAdc_T tadc2 = {
     .ch_num = ADC2_CH_NUM,
-    .sampling_times = SAMP_CNT + 2,
-    .size = (SAMP_CNT + 2) * ADC2_CH_NUM,
+    .sampling_times = SAMP_CNT,
+    .size = SAMP_CNT * ADC2_CH_NUM,
     .buffer = (uint32_t *)adc_buffer2,
     .a = 0.1111};
 #endif
@@ -62,38 +67,49 @@ void cpu_adc_init(void)
 
 void HAL_ADC_ConvCpltCallback(uint32_t adc_periph)
 {
+#define SEND_FLAG(f) osThreadFlagsSet(DSPThread_id, f);
     if (adc_periph == ADC0)
     {
-        
     }
 #if defined USE_CPU_ADC2
-    else if (adc_periph == ADC1)
+    else if (adc_periph == ADC2)
     {
-        //SEND_FLAG(ADC2_CF);
+        SEND_FLAG(ADC2_CF);
     }
 #endif
+#undef SEND_FLAG
 }
 
 void get_adc_average(CpuAdc_T *adc_in, AdcInfo_T *adc_out)
 {
     uint16_t i = 0, j = 0;
-
-    uint16_t(*p_data)[ADC1_CH_NUM] = (uint16_t(*)[ADC1_CH_NUM])adc_in->buffer;
-    uint16_t tmp;
-
-    int32_t xn = 0;
-
-    for (i = 0; i < (adc_in->ch_num); i++)
+    if(adc_in->sampling_times == 1)
     {
-        xn = 0;
-        for (j = 0; j < (adc_in->sampling_times); j++)
+        uint16_t(*p_data) = (uint16_t*)adc_in->buffer;
+        for ( i = 0; i < adc_in->ch_num; i++)
         {
-            tmp = p_data[j][i];
-            xn += tmp;
+            adc_out->value_h[i] = adc_in->a * p_data[i] + (1 - adc_in->a) * adc_out->last_yn_h[i] + 0.52f;
+            adc_out->last_yn_h[i] = adc_out->value_h[i];
         }
-        xn = xn / (adc_in->sampling_times);
+    }
+    else
+    {
+        uint16_t tmp;
+        uint16_t(*p_data)[ADC1_CH_NUM] = (uint16_t(*)[ADC1_CH_NUM])adc_in->buffer;
+        int32_t xn = 0;
 
-        adc_out->value_h[i] = adc_in->a * xn + (1 - adc_in->a) * adc_out->last_yn_h[i] + 0.52f;
-        adc_out->last_yn_h[i] = adc_out->value_h[i];
+        for (i = 0; i < (adc_in->ch_num); i++)
+        {
+            xn = 0;
+            for (j = 0; j < (adc_in->sampling_times); j++)
+            {
+                tmp = p_data[j][i];
+                xn += tmp;
+            }
+            xn = xn / (adc_in->sampling_times);
+
+            adc_out->value_h[i] = adc_in->a * xn + (1 - adc_in->a) * adc_out->last_yn_h[i] + 0.52f;
+            adc_out->last_yn_h[i] = adc_out->value_h[i];
+        }
     }
 }

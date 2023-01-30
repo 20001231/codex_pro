@@ -2,8 +2,8 @@
  * @Author       : sansi
  * @Date         : 2021-09-15 09:47:29
  * @LastEditors  : sansi
- * @LastEditTime : 2022-10-08 17:02:25
- * @FilePath     : \BP085_C1\APP\dev_manage.h
+ * @LastEditTime : 2023-01-11 14:17:32
+ * @FilePath     : \MDK-ARMd:\hqf\code\2023\bp130\APP\dev_manage.h
  * @brief        :
  */
 #ifndef __DEV_MANGE_H__
@@ -42,5 +42,7 @@ __STATIC_FORCEINLINE uint8_t get_dev_protect_status(void)
 {
     return p_device->dev_param->sr.bits.PROTECTED;
 }
+
+void set_att(uint16_t att_0_25);
 
 #endif

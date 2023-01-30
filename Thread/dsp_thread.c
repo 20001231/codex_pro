@@ -49,7 +49,7 @@ void DSPThread(void const *argument)
     AD7888_Init();
 #endif
 
-    float arm_ref = 3333.0f / 4096;
+    float arm_ref = 3300.0f / 4096;
 
     check_dev_link_num();
     
@@ -65,11 +65,11 @@ void DSPThread(void const *argument)
             if ((xResult & ADC1_CF))
             {
                 // SCB_InvalidateDCache_by_Addr((uint32_t *)tadc1.buffer, tadc1.size * 4);
-                get_adc_average(&tadc1, p_adc1_info);
-                adc_bin_2_mv(arm_ref, p_adc1_info);
-                adc1_to_param(p_adc1_info, p_device);
+                // get_adc_average(&tadc1, p_adc1_info);
+                // adc_bin_2_mv(arm_ref, p_adc1_info);
+                // adc1_to_param(p_adc1_info, p_device);
 
-                all_sampl_flag = (all_sampl_flag == 0x00) ? 0x01 : all_sampl_flag;
+                // all_sampl_flag = (all_sampl_flag == 0x00) ? 0x01 : all_sampl_flag;
 
             }
 
@@ -81,7 +81,15 @@ void DSPThread(void const *argument)
                 adc_bin_2_mv(arm_ref, p_adc2_info);
                 adc2_to_param(p_adc2_info, p_device);
 
+                get_adc_average(&tadc1, p_adc1_info);
+                adc_bin_2_mv(arm_ref, p_adc1_info);
+                adc1_to_param(p_adc1_info, p_device);
+
                 cpu_adc_cf_flag = ADC2_CF;
+
+                all_sampl_flag = 0x02;
+
+                get_temp_max();
             }
 #endif
 
@@ -184,57 +192,48 @@ static void ad7888_1_to_param(AdcInfo_T *p_adc, dev_manage_t *dev)
 
 static void adc1_to_param(AdcInfo_T *p_adc, dev_manage_t *dev)
 {
-    /*
-    | ADC1-CH  |       0       |       1       |     13      | INT_TEMP |
-    | ADC1-SGN |  CURRENT_DR   | TEMPSENSE_DR  | SYS_VOLTAGE | INT_TEMP |
-    */
-    dev_param_t *p_param = dev->dev_param;
-    amp_module_t *p_one_module = dev->modules;
+    amp_module_t *p_one_module = &(dev->all_module_info);
 
-    p_one_module = dev->modules + AMP_DR;
+    float *pin_kb, *fwd_kb;
 
-    uint8_t dr_online_flag = p_device->dev_param->link_dev_info.status[AMP_DR];
+    pin_kb = p_dev_storage_info->pin_kb;
+    fwd_kb = p_dev_storage_info->fwd_kb;
 
-    if (dr_online_flag == 0)
-    {
-        //驱动电流
-        p_one_module->current = 0;
-        //取驱动温度
-        p_one_module->temp_10X = -1000;
-    }
-    else
-    {
-        //驱动电流
-        p_one_module->current = p_adc->value_mv[0] / 200.0f;
-        //取驱动温度
-        p_one_module->temp_10X = lm26_voltage_2_temp_10x(p_adc->value_mv[1]);
-    }
-
-    p_param->mv_amp_work = p_adc->value_mv[2] * GET_VOLTAGE_SCALE(1.051, 20, 0.05);
-    p_param->cpu_temp = get_st_mcu_temp(p_adc->value_mv[3]);
-
+    dev->pin_dBm = voltage_2_dBm_kb(pin_kb, p_adc->value_mv[0], -25, 20);
+    p_one_module->forward_dBm = voltage_2_dBm_kb(fwd_kb, p_adc->value_mv[1], 0, 60);
 }
 
 static void adc2_to_param(AdcInfo_T *p_adc, dev_manage_t *dev)
 {
-    /*
-
-    | ADC2-CH  |      10       |      11       |     12      |          |
-    | ADC2-SGN | FORWARD_POWER | REVERSE_POWER | PIN_PWR_DET |          |
-
-    */
 
     amp_module_t *p_one_module = &(dev->all_module_info);
 
-    float *pin_kb, *fwd_kb, *rev_kb;
+    float *rev_kb;
 
-    pin_kb = p_dev_storage_info->pin_kb;
-    fwd_kb = p_dev_storage_info->fwd_kb;
     rev_kb = p_dev_storage_info->rev_kb;
+    p_one_module->reverse_dBm = voltage_2_dBm_kb(rev_kb, p_adc->value_mv[0], 0, 60);
 
-    p_one_module->forward_dBm = voltage_2_dBm_kb(fwd_kb, p_adc->value_mv[0], 0, 60);
-    p_one_module->reverse_dBm = voltage_2_dBm_kb(rev_kb, p_adc->value_mv[1], 0, 60);
-    dev->pin_dBm = voltage_2_dBm_kb(pin_kb, p_adc->value_mv[2], -25, 20);
+    //温度电流
+    p_one_module = dev->modules + AMP_DR;
+
+    const float k = p_dev_storage_info->temp_sensor_kb[0];
+    const float b = p_dev_storage_info->temp_sensor_kb[1];
+
+    uint8_t online_flag = 0;
+
+    for (uint8_t i = AMP_DR; i < AMP_LAST; i++)
+    {
+        online_flag = p_device->dev_param->link_dev_info.status[i];
+
+        p_one_module->temp_10X = (online_flag == 0) ? -1000 : ts_voltage_2_temp_10x(k, b, p_adc->value_mv[2]);
+        p_one_module->current = (online_flag == 0) ? 0 : p_adc->value_mv[1] / (100.0f);
+
+        p_one_module++;
+    }
+    //工作电压
+    dev_param_t *p_param = dev->dev_param;
+    p_param->mv_amp_work = p_adc->value_mv[3] * GET_VOLTAGE_SCALE(1.01, 20, 0.05);
+    p_param->cpu_temp = 0;
 }
 
 static void calcula_vswr(dev_manage_t *dev)
@@ -314,7 +313,7 @@ static uint8_t check_dev_link_num(void)
 {
     log_i("start detect module online num.");
     uint8_t link_num = 0, success_cnt = 0;
-    uint8_t detect_cnt[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+    uint8_t detect_cnt[9] = {0, 0, 0, 0, 0, 0, 0, 0,0};
     int32_t xResult;
     const amp_module_t *one_module = p_device->modules + AMP_DR;
 
@@ -322,6 +321,13 @@ static uint8_t check_dev_link_num(void)
     //默认全部在线
     memset(p_device->dev_param->link_dev_info.status, 1, AMP_LAST);
 
+    for (size_t i = AMP_DR; i < AMP_LAST; i++)
+    {
+        if (i != AMP_1)
+        {
+            detect_cnt[i] = 60;
+        }
+    }
 
     for (size_t i = AMP_DR; i < AMP_LAST; i++)
     {

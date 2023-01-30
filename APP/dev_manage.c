@@ -2,8 +2,8 @@
  * @Author       : sansi
  * @Date         : 2021-03-29 09:48:51
  * @LastEditors  : sansi
- * @LastEditTime : 2022-12-15 11:37:13
- * @FilePath     : \MDK-ARMd:\hqf\code\BP085_C1\APP\dev_manage.c
+ * @LastEditTime : 2023-01-29 09:58:46
+ * @FilePath     : \MDK-ARMd:\hqf\code\2023\bp130\APP\dev_manage.c
  * @brief        :  
  */
 
@@ -20,6 +20,10 @@ int test_size = sizeof(dev_manage_t);
 
 //功放设备参数
 static CCMRAM amp_module_t modules_param[AMP_LAST + 1] = {0};
+
+//衰减表
+
+static uint16_t vga_table[50*4] = {0};
 
 extern osThreadId_t DebugThread_id;
 
@@ -54,6 +58,14 @@ void device_init(dev_manage_t *dev, dev_interface_t *interface)
     update_th_info();
 
     dev->sys_ctrl_reg.word = p_dev_storage_info->sys_ctrl_reg;
+
+    //初始化衰减表
+
+    for (size_t i = 0; i < ARR_SIZE(vga_table); i++)
+    {
+        vga_table[i] = 1300-5*i;
+    }
+    
 }
 
 /**
@@ -126,13 +138,6 @@ void all_modules_sr_update(void)
         reg |= one->sr.word;
         one++;
     }
-
-#if defined(BP124)
-    //bp124无过驻波功能，因此将过驻波映射为风扇告警
-    all->sr.bits.OVR_VSWR = p_device->other_alarm_reg.bits.ERR_FAN;
-
-#endif
-
     all->sr.word |= reg;
 }
 
@@ -245,9 +250,23 @@ uint8_t set_led_gpio(uint8_t led, uint8_t en)
 
     if (led < LED_LAST)
     {
-        gpio_bit_write(gpio[led][0], gpio[led][1], en);
+        //gpio_bit_write(gpio[led][0], gpio[led][1], en);
         return 0;
     }
 
     return -1;
+}
+
+
+
+/**
+ * @brief    
+ * @param    {uint8_t} att_0_1
+ * @return   {*}
+ * @author   sansi
+ */
+void set_att(uint16_t att_0_25)
+{
+    att_0_25 = att_0_25 > 200 ? 200 : att_0_25;
+    DAC0_L12DH = vga_table[att_0_25];
 }

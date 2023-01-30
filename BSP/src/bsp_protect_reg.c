@@ -2,8 +2,8 @@
  * @Author       : sansi
  * @Date         : 2021-12-29 13:20:35
  * @LastEditors  : sansi
- * @LastEditTime : 2022-10-27 09:53:56
- * @FilePath     : \BP085_C1\BSP\src\bsp_protect_reg.c
+ * @LastEditTime : 2023-01-11 13:26:22
+ * @FilePath     : \MDK-ARMd:\hqf\code\2023\bp130\BSP\src\bsp_protect_reg.c
  * @brief        :
  */
 #include "includes.h"
@@ -296,8 +296,7 @@ void set_status_reg(uint8_t id, uint8_t value)
             p_device->all_module_info.sr.bits.OVR_VOLT = value;
             break;
         case (OVR_PIN):
-            p_device->other_alarm_reg.bits.OVR_PIN = value;
-            // p_device->alarm_reg.bits.PIN = value;
+            p_device->all_module_info.sr.bits.OVR_PIN = value;
             break;
         case (ERR_M_PWR):
             // p_device->alarm_reg.bits.M_PWR = value;

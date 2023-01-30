@@ -22,6 +22,19 @@ void uart_send_string(uint8_t *buf_str, uint16_t size)
 
 void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size)
 {
+    extern osThreadId_t MsgProThread_id;
+    #ifdef DEBUG_UART
+    if (huart == (&DEBUG_UART))
+    {
+        osThreadFlagsSet(MsgProThread_id, MSG_DEBUG);
+    }
+#endif
+#ifdef COM_UART
+    else if (huart == (&COM_UART))
+    {
+        osThreadFlagsSet(MsgProThread_id, MSG_COM);
+    }
+#endif
 }
 
 void user_usartInit(void)

@@ -2,8 +2,8 @@
  * @Author       : sansi
  * @Date         : 2021-10-26 11:14:48
  * @LastEditors  : sansi
- * @LastEditTime : 2022-08-26 15:09:15
- * @FilePath     : \MDK-ARMd:\hqf\code\8compound1\slave_arm\f30x\core\src\gd32f30x_it.c
+ * @LastEditTime : 2023-01-06 11:34:49
+ * @FilePath     : \MDK-ARMd:\hqf\code\2023\bp130\f30x\core\src\gd32f30x_it.c
  * @brief        :  
  */
 
@@ -148,6 +148,19 @@ void USART2_IRQHandler(void)
         usart_flag_clear(USART2, USART_FLAG_IDLE);
         usart_data_receive(USART2);
         HAL_UARTEx_RxEventCallback(&huart3, 0);
+    }
+}
+
+
+extern void HAL_ADC_ConvCpltCallback(uint32_t adc_periph);
+
+void DMA1_Channel3_4_IRQHandler(void)
+{
+    if (RESET != dma_interrupt_flag_get(DMA1, DMA_CH4, DMA_INT_FLAG_FTF))
+    {
+        dma_interrupt_flag_clear(DMA1, DMA_CH4, DMA_INT_FLAG_FTF);
+
+        HAL_ADC_ConvCpltCallback(ADC2);
     }
 }
 
