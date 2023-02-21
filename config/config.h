@@ -2,7 +2,7 @@
  * @Author       : sansi
  * @Date         : 2021-09-27 15:08:46
  * @LastEditors  : sansi
- * @LastEditTime : 2023-01-06 11:38:46
+ * @LastEditTime : 2023-01-31 14:48:50
  * @FilePath     : \MDK-ARMd:\hqf\code\2023\bp130\config\config.h
  * @brief        :  
  */
@@ -72,14 +72,11 @@
 #endif
 
 
-#define SET_FAN_DUTY(pulse)   TIMER_CH0CV(TIMER1) = (pulse)
+#define SET_FAN_DUTY(pulse)   TIMER_CH2CV(TIMER2) = (pulse)
 
 
 //预衰减
-#define ATT_PRESET (22*2)
-
-// 转换公式  k = k/10 , b = b
-#define DBM_2_BIN(dBm)  (((2.8811*(dBm))-503.71)*4096/3333)
+#define ATT_PRESET (22*4)
 
 //误差限制
 #define ERR_LIMIT ((20 * 4096) / 3300)

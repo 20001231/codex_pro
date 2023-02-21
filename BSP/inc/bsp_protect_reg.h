@@ -2,8 +2,8 @@
  * @Author       : sansi
  * @Date         : 2021-12-29 13:21:59
  * @LastEditors  : sansi
- * @LastEditTime : 2022-09-07 11:52:20
- * @FilePath     : \MDK-ARMd:\hqf\code\BP085_C1\BSP\inc\bsp_protect_reg.h
+ * @LastEditTime : 2023-01-31 10:19:36
+ * @FilePath     : \MDK-ARMd:\hqf\code\2023\bp130\BSP\inc\bsp_protect_reg.h
  * @brief        :
  */
 #ifndef __BSP_PROTECT_REG_H__
@@ -48,7 +48,8 @@
     X(OVER_VOLT, )       \
     X(OVR_PIN, )         \
     X(ERR_M_PWR, )       \
-    X(PWR_CTR, )
+    X(PWR_CTR, )         \
+    X(IN_POWER_ON,)
 
 typedef enum
 {

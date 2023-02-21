@@ -137,7 +137,7 @@ void USART0_IRQHandler(void)
     {
         usart_flag_clear(USART0, USART_FLAG_IDLE);
         usart_data_receive(USART0);
-        usart_rx_flag = 0x00000001;
+        HAL_UARTEx_RxEventCallback(&huart1, 0);
     }
 }
 

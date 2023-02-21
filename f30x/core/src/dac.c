@@ -2,7 +2,7 @@
  * @Author       : sansi
  * @Date         : 2022-08-25 13:39:29
  * @LastEditors  : sansi
- * @LastEditTime : 2023-01-06 10:20:35
+ * @LastEditTime : 2023-01-29 10:11:07
  * @FilePath     : \MDK-ARMd:\hqf\code\2023\bp130\f30x\core\src\dac.c
  * @brief        :
  */
@@ -21,7 +21,6 @@ void MX_DAC_Init(void)
 
     /* once enabled the DAC, the corresponding GPIO pin is connected to the DAC converter automatically */
     gpio_init(GPIOA, GPIO_MODE_AIN, GPIO_OSPEED_50MHZ, GPIO_PIN_4);
-
 
     dac_deinit();
     /* configure the DAC0 */

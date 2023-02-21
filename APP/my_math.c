@@ -2,8 +2,8 @@
  * @Author       : sansi
  * @Date         : 2021-09-15 09:47:29
  * @LastEditors  : sansi
- * @LastEditTime : 2022-12-08 10:49:57
- * @FilePath     : \BP085_C1\APP\my_math.c
+ * @LastEditTime : 2023-02-21 10:23:19
+ * @FilePath     : \MDK-ARMd:\hqf\code\2023\bp130\APP\my_math.c
  * @brief        :
  */
 #include "my_math.h"
@@ -58,8 +58,12 @@ int16_t ts_voltage_2_temp_10x(float k, float b, uint16_t voltage)
 {
     int16_t temp_10x = 0xfda8;
 
-    uint16_t voltage_th[2] = {1000, 2800};
+    //负斜率
+    static uint16_t voltage_th[2];
+    voltage_th[0] = 1000;
+    voltage_th[1] = 2800;
 
+    //正斜率
     if (k > 0.1 && b < 0)
     {
         voltage_th[0] = 100;
@@ -120,7 +124,6 @@ float compensate_amp(float dBm, float freq, const float kb[2])
     return out_dBm;
 }
 
-
 /**
  * @description: adc检测的电压转换为dBm,传入K B参数
  * @param    {float} kb
@@ -130,17 +133,17 @@ float compensate_amp(float dBm, float freq, const float kb[2])
  * @return {float} 功率值
  * @author: sansi
  */
-float voltage_2_dBm_kb(const float kb[2],uint16_t mv, float min_dbm, float max_dbm)
+float voltage_2_dBm_kb(const float kb[2], uint16_t mv, float min_dbm, float max_dbm)
 {
     float dbm = 0.0;
 
-    if(mv <= 100 || mv >=3000)
+    if (mv <= 100 || mv >= 3000)
     {
         return 0;
     }
 
     dbm = mv * kb[0] + kb[1];
-  
+
     if (dbm <= min_dbm)
     {
         dbm = min_dbm;

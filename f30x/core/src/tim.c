@@ -23,7 +23,7 @@ void MX_TIM3_Init(void)
 
     timer_deinit(TIMER3);
 
-    // 4*120/120=4us
+    // (9+1)*(119+1)/(119+1)=10us
 
     /* TIMER1 configuration */
     timer_initpara.prescaler = 9;

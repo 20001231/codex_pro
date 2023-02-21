@@ -2,7 +2,7 @@
  * @Author       : sansi
  * @Date         : 2021-09-15 09:47:26
  * @LastEditors  : sansi
- * @LastEditTime : 2023-01-29 09:39:52
+ * @LastEditTime : 2023-01-31 16:24:02
  * @FilePath     : \MDK-ARMd:\hqf\code\2023\bp130\Thread\key_led_thread.c
  * @brief        :
  */
@@ -13,8 +13,9 @@
 #include "..\config\config.h"
 #include "..\APP\dev_manage.h"
 #include "..\APP\rw_flash.h"
+#include "ctrl_thread.h"
 
-#define ENUM_TO_STR(e) (#e)
+
 
 const char *enum_btn_id_string[] = {
 #define X(def, value) ENUM_TO_STR(def),
@@ -42,37 +43,14 @@ CCMRAM static flex_button_t user_button[USER_BUTTON_MAX];
 static void user_button_init(void);
 static void led_alarm();
 static void amp_protect(void);
-static void dc_switch_ctrl(void);
 static void fan_ctrl(uint16_t cnt);
 static void gui_ctrl(uint16_t cnt);
+static void power_ctrl_StateMachine();
+static void power_off();
 
-extern dev_interface_t dev_interface;
-extern osThreadId_t MsgProThread_id;
-extern osMessageQueueId_t  GUI_MsgQueue_id; //
-extern osMessageQueueId_t  Slave_MsgQueue_id; //
-
-osTimerId_t en_amp_delay_timer_id = NULL;
-
-static uint8_t s_run_flag = 0x00;
+osTimerId_t pc_delay_timer_id = NULL;
 
 static uint64_t times = 0;
-
-/**
- * @brief    系统启动500ms时，运行一次
- * @param    {void} *arg
- * @return   {*}
- * @author   sansi
- */
-static void _0_5s_timer_cb(void *arg)
-{
-    
-}
-
-static void delay_en(void *arg)
-{
-    //set_amp_en_gpio(SS_ENABLE);
-    s_run_flag = 0x01;
-}
 
 void bkp_reg_init()
 {
@@ -91,15 +69,14 @@ void KeyLedThread(void const *argument)
     //控制板上面的LED灯，非前面板灯
     uint8_t run_led_flash = 10;
 
-
     //bkp_reg_init();
     
     times = 0;
 
-    osTimerId_t once_id = osTimerNew(_0_5s_timer_cb, osTimerOnce, (void *)0, NULL);
-    en_amp_delay_timer_id = osTimerNew(delay_en, osTimerOnce, (void *)0, NULL);
 
     device_init(p_device, &dev_interface);
+
+    power_off();
 
     int32_t xResult = osThreadFlagsWait(MSG_DETECT_MODULE_NUM, osFlagsWaitAny, 1001u);
 
@@ -131,8 +108,6 @@ void KeyLedThread(void const *argument)
 
     //osThreadFlagsSet(SlaveThread_id,MSG_CTRL_THREAD_RUN);
 
-    //osTimerStart(once_id, 500U);
-
 
     for (;;)
     {
@@ -147,17 +122,16 @@ void KeyLedThread(void const *argument)
 
         if (times > 1500 / 10) // 1.5s之后
         {
-            p_device->dev_param->sr.bits.DC_42_IN = 1;
-
             flex_button_scan();
             all_modules_sr_update();
             amp_protect();
-
         }
 
-        // dc_switch_ctrl();
+        
         // gui_ctrl(50);// 0.5s 更新一次屏幕参数
-        // fan_ctrl(500);// pwm调速，5s一次
+        fan_ctrl(500);// pwm调速，5s一次
+        
+        power_ctrl_StateMachine();
 
     }
 }
@@ -206,54 +180,135 @@ static void fan_ctrl(uint16_t cnt)
     }
 }
 
+static void power_on()
+{
+    // 开电源使能
+    dc_pwr_en_gpio(SS_ENABLE);
+    // 设置ATT为阈衰值
+    set_att(ATT_PRESET);
+    // 开启串口通信
+    usart_enable(COM_UART.usart_periph);
+
+}
+
+static void power_off()
+{
+    // 关功放使能
+    set_amp_en_gpio(SS_DISABLE);
+    // 关电源使能
+    dc_pwr_en_gpio(SS_DISABLE);
+    
+    //set_led_gpio(LED_PWR_RUN, SS_DISABLE);
+    // 如果有错误，则复位
+    if (p_device->dev_param->sr.bits.PROTECTED)
+    {
+        soft_reset_mcu();
+    }
+    // 禁止串口通信
+    usart_disable(COM_UART.usart_periph);
+
+}
+
+/**
+ * @brief    power ctrl delay callback function
+ * @param    {void} *arg
+ * @return   {*}
+ * @author   sansi
+ */
+static void pc_delay_cb(void *arg)
+{
+    uint8_t *status = arg;
+
+    switch (*status)
+    {
+    //开机延时
+    case PC_POWER_ON_TMO_S:
+        *status = PC_AMP_EN_S;
+        break;
+    //关机锁死时间
+    case PC_POWER_OFF_S:
+        *status = PC_DEV_OFF_S;
+        break;
+
+    default:
+        break;
+    }
+}
+
+static void power_ctrl_StateMachine()
+{
+    static uint8_t current_status = 0;
+
+    uint8_t on_off = p_device->dev_param->sr.bits.DC_42_IN;
+
+    switch (current_status)
+    {
+    //空闲状态
+    case PC_IDLE_S:
+        pc_delay_timer_id = osTimerNew(pc_delay_cb, osTimerOnce, &current_status, NULL);
+        current_status = PC_DEV_OFF_S;
+        break;
+    //关机状态
+    case PC_DEV_OFF_S:
+        current_status = (on_off == 1) ? PC_DC_POWER_ON_S : current_status;
+        break;
+    //开启电源使能
+    case PC_DC_POWER_ON_S:
+        power_on();
+        osTimerStart(pc_delay_timer_id, 2000U);
+        current_status = PC_POWER_ON_TMO_S;
+        break;
+    //延时
+    case PC_POWER_ON_TMO_S:
+        break;
+    //开功放使能
+    case PC_AMP_EN_S:
+        set_amp_en_gpio(SS_ENABLE);
+        current_status = PC_DEV_ON_S;
+        break;
+    //开机状态
+    case PC_DEV_ON_S:
+        current_status = (on_off == 0) ? PC_DCEN_OFF_S : current_status;
+        break;
+    //关
+    case PC_DCEN_OFF_S:
+        power_off();
+        osTimerStart(pc_delay_timer_id, 3000U);
+        current_status = PC_POWER_OFF_S;
+        break;
+    //关机锁死
+    case PC_POWER_OFF_S:
+        break;
+    default:
+        power_off();
+        current_status = PC_DEV_OFF_S;
+        break;
+    }
+}
+
 /**
  * @brief    前面板开关控制
  * @return   {*}
  * @author   sansi
  */
-static void dc_switch_ctrl(void)
+static void ex_switch_cb(void *arg)
 {
-    if (!p_device->dev_param->sr.bits.DC_42_IN)
+    flex_button_t *btn = (flex_button_t *)arg;
+
+    log_v("id: [%s]  event: [%-18s]",
+          enum_btn_id_string[btn->id],
+          enum_event_string[btn->event]);
+
+    if (btn->event == FLEX_BTN_PRESS_SHORT_START)
     {
-        //前面板开关没开启
-        set_amp_en_gpio(SS_DISABLE);
-        dc_pwr_en_gpio(SS_DISABLE);
+        p_device->dev_param->sr.bits.DC_42_IN = 1;
 
-        set_led_gpio(LED_PWR_RUN,SS_DISABLE);
-
-        if (p_device->dev_param->sr.bits.PROTECTED)
-        {
-            soft_reset_mcu();
-        }
-        osTimerStart(en_amp_delay_timer_id, 1000U);
-        
-//        HAL_GPIO_WritePin(ALC_ENABLE_GPIO_Port, ALC_ENABLE_Pin, GPIO_PIN_RESET);
-//        __HAL_UART_DISABLE(&COM_UART);
-        
     }
-    else
+    else if (FLEX_BTN_PRESS_LONG_HOLD_UP == btn->event ||
+             FLEX_BTN_PRESS_SHORT_UP == btn->event ||
+             FLEX_BTN_PRESS_LONG_UP == btn->event)
     {
-        //前面板开启
-        if (s_run_flag == 0x01)
-        {
-
-            // 上电完成以后延时打开使能
-            dc_pwr_en_gpio(SS_ENABLE);
-            set_led_gpio(LED_PWR_RUN, SS_ENABLE);
-#if defined(ONE_ARM)
-            //set_att_gpio(0);
-#else
-            uint32_t tmp = SCMD_MGC;
-            p_device->mgc_2x = 0;
-            osMessageQueuePut(Slave_MsgQueue_id, &tmp, 10U, 0U);
-            p_device->slave_dev.last_cmd = SCMD_MGC;
-           
-#endif
-            osDelay(3000);
-//            __HAL_UART_ENABLE(&COM_UART);
-//            set_amp_en_gpio(SS_ENABLE);
-            s_run_flag = 0x02;
-        }
+        p_device->dev_param->sr.bits.DC_42_IN = 0;
     }
 }
 
@@ -406,6 +461,26 @@ static void hardware_cb(void *arg)
     }
 }
 
+
+
+uint8_t ex_switch_read(void *arg)
+{
+    uint8_t value = 0;
+    uint8_t btn_id = ((flex_button_t *)arg)->id;
+
+    switch (btn_id)
+    {
+    case IN_POWER_ON:
+        value = gpio_input_bit_get(GPIOB, GPIO_PIN_14);
+        break;
+    
+    default:
+        break;
+    }
+
+    return (value);
+}
+
 static void user_button_init(void)
 {
     int i;
@@ -451,6 +526,11 @@ static void user_button_init(void)
         if ((FAN_ALARM <= i) && (i <= PWR_CTR)) //其它
         {
             REG_CALLBACK(soft_other_read, soft_other_cb);
+        }
+
+        if((IN_POWER_ON <= i) && (i <= IN_POWER_ON)) //外部开关
+        {
+            REG_CALLBACK(ex_switch_read, ex_switch_cb);
         }
 
         flex_button_register(&user_button[i]);

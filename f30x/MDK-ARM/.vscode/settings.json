@@ -25,6 +25,7 @@
         "lwrb.h": "c",
         "dac.h": "c",
         "gd32f30x_adc.h": "c",
-        "config.h": "c"
+        "config.h": "c",
+        "ctrl_thread.h": "c"
     }
 }

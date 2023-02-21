@@ -2,8 +2,8 @@
  * @Author       : sansi
  * @Date         : 2022-08-22 09:12:51
  * @LastEditors  : sansi
- * @LastEditTime : 2023-01-05 17:06:25
- * @FilePath     : \bp130\APP\shell_user_cmd.c
+ * @LastEditTime : 2023-02-20 14:44:02
+ * @FilePath     : \MDK-ARMd:\hqf\code\2023\bp130\APP\shell_user_cmd.c
  * @brief        :  
  */
 #define LOG_TAG "debug"
@@ -320,68 +320,10 @@ static void init_flash(void)
 SHELL_EXPORT_CMD(SHELL_CMD_PERMISSION(0) | SHELL_CMD_TYPE(SHELL_TYPE_CMD_FUNC) | SHELL_CMD_DISABLE_RETURN, init_flash, init_flash,init flash);
 
 
-// ShellCommand save_param_gp[] = {
-//     SHELL_CMD_GROUP_ITEM(SHELL_TYPE_CMD_FUNC, -i, set_rpwr_param, set pin kx + b),
-//     SHELL_CMD_GROUP_ITEM(SHELL_TYPE_CMD_FUNC, -f, set_pout_param, set pout and rpwr kx + b),
-//     SHELL_CMD_GROUP_ITEM(SHELL_TYPE_CMD_FUNC, -r, set_rpwr_param, set rpwr kx + b),
 
-//     SHELL_CMD_GROUP_ITEM(SHELL_TYPE_CMD_FUNC, -os, set_vswr_th, set over vswr threshold 10x),
-//     SHELL_CMD_GROUP_ITEM(SHELL_TYPE_CMD_FUNC, -oc, set_vswr_th, set over curr threshold 10x),
-
-//     SHELL_CMD_GROUP_ITEM(SHELL_TYPE_CMD_FUNC, -alc, set_alc_range, set alc range),
-//     SHELL_CMD_GROUP_ITEM(SHELL_TYPE_CMD_FUNC, -mgc, set_mgc_range, set mgc max),
-
-//     SHELL_CMD_GROUP_END()
-// };
-
-// SHELL_EXPORT_CMD_GROUP(SHELL_CMD_PERMISSION(0) | SHELL_CMD_TYPE(SHELL_TYPE_CMD_MAIN) | SHELL_CMD_DISABLE_RETURN,
-//                        setSaveParam, save_param_gp, set some param to flash);
-
-
-// static void dis_detect_param(void)
-// {
-//     float *kxb = NULL;
-//     shellWriteString(&shell, "\r\n---------------------detect param-------------------------"
-//                              "\r\nid\t    k\t\t   b");
-
-//     kxb = p_dev_storage_info->pin_kb;
-//     shellPrint(&shell, "\r\npin \t%.4f\t\t%.4f", kxb[0], kxb[1]);
-
-//     kxb = p_dev_storage_info->fwd_kb;
-//     shellPrint(&shell, "\r\npout\t%.4f\t\t%.4f", kxb[0], kxb[1]);
-
-//     kxb = p_dev_storage_info->rev_kb;
-//     shellPrint(&shell, "\r\nrpwr\t%.4f\t\t%.4f", kxb[0], kxb[1]);
-// }
-
-// static void dis_th_info(void)
-// {
-//     shellWriteString(&shell, "\r\n--------------------threshold param------------------------"
-//                              "\r\nid\tparam");
-
-//     shellPrint(&shell, "\r\nvswr\t%.2f", p_dev_storage_info->vswr_th_10x / 10.0f);
-//     shellPrint(&shell, "\r\ncurr\t%.2f", p_dev_storage_info->ocurr_th_10x / 10.0f);
-// }
-
-// static void dis_ctrl_info(void)
-// {
-//     shellWriteString(&shell, "\r\n----------------------ctrl param--------------------------"
-//                              "\r\nid\tmin\tmax");
-
-//     uint8_t *arg = p_dev_storage_info->alc_th;
-//     shellPrint(&shell, "\r\nalc\t%d\t%d", arg[0], arg[1]);
-//     arg = p_dev_storage_info->mgc_max;
-//     shellPrint(&shell, "\r\nmgc\t%d\t%d", arg[0], arg[1]);
-// }
-
-
-// ShellCommand dis_param_gp[] =
-// {
-//     SHELL_CMD_GROUP_ITEM(SHELL_TYPE_CMD_FUNC, -dt, dis_detect_param, get all kx+b),
-//     SHELL_CMD_GROUP_ITEM(SHELL_TYPE_CMD_FUNC, -th, dis_th_info, get threshold param),
-//     SHELL_CMD_GROUP_ITEM(SHELL_TYPE_CMD_FUNC, -c, dis_ctrl_info, get ctrl param),
-//     SHELL_CMD_GROUP_END()
-// };
-
-// SHELL_EXPORT_CMD_GROUP(SHELL_CMD_PERMISSION(0) | SHELL_CMD_TYPE(SHELL_TYPE_CMD_MAIN) | SHELL_CMD_DISABLE_RETURN,
-//                        getSaveParam, dis_param_gp, get some param);
+static void set_dac_mv(uint16_t mv)
+{
+    uint16_t bin_code = mv*4096/3300;
+    DAC0_R12DH = bin_code;
+}
+SHELL_EXPORT_CMD(SHELL_CMD_PERMISSION(0) | SHELL_CMD_TYPE(SHELL_TYPE_CMD_FUNC) | SHELL_CMD_DISABLE_RETURN, set_dac_mv, set_dac_mv,set dac output voltage);

@@ -39,20 +39,44 @@ static void get_temp_max(void);
 static void cal_curr_param(void);
 static uint8_t check_dev_link_num(void);
 
+static float s_alc_k, s_alc_b;
+uint16_t g_max_power_limit_hex = -1;
+
+uint16_t dbm_2_bin(uint16_t dBm_10x)
+{
+    return (4096 * (s_alc_k * dBm_10x + s_alc_b)) / 3333;
+}
+
+static void init_alc_coeff()
+{
+    s_alc_k = p_dev_storage_info->fwd_kb[0];
+
+    if (fabsf(s_alc_k) < 1e-5)
+    {
+        s_alc_k = 1;
+    }
+    s_alc_k = 10 / s_alc_k;
+    s_alc_b = -p_dev_storage_info->fwd_kb[1] / s_alc_k;
+}
+
 void DSPThread(void const *argument)
 {
     int32_t xResult = 0;
     uint8_t cpu_adc_cf_flag = 0;
-    uint8_t all_sampl_flag = 0;//所有模块（包括驱动模块和功放模块）的温度电流都采集完成
+    uint8_t all_sampl_flag = 0; //所有模块（包括驱动模块和功放模块）的温度电流都采集完成
     cpu_adc_init();
 #ifdef USE_AD7888
     AD7888_Init();
 #endif
 
+    init_alc_coeff();
+
+    g_max_power_limit_hex = dbm_2_bin(MAX_POWER_LIMIT);
+
     float arm_ref = 3300.0f / 4096;
 
     check_dev_link_num();
-    
+
     for (;;)
     {
         xResult = osThreadFlagsWait(0x0FFFFFFFU, osFlagsWaitAny, osWaitForever);
@@ -70,7 +94,6 @@ void DSPThread(void const *argument)
                 // adc1_to_param(p_adc1_info, p_device);
 
                 // all_sampl_flag = (all_sampl_flag == 0x00) ? 0x01 : all_sampl_flag;
-
             }
 
 #if defined USE_CPU_ADC2
@@ -133,7 +156,7 @@ void DSPThread(void const *argument)
             calcula_vswr(p_device);
         }
 
-        if(all_sampl_flag == 0x02)
+        if (all_sampl_flag == 0x02)
         {
             all_sampl_flag = 0x00;
             cal_curr_param();
@@ -153,7 +176,7 @@ static void ad7888_0_to_param(AdcInfo_T *p_adc, dev_manage_t *dev)
     const float k = p_dev_storage_info->temp_sensor_kb[0];
     const float b = p_dev_storage_info->temp_sensor_kb[1];
 
-    //const int dev_num = dev->dev_param->link_dev_info.num;
+    // const int dev_num = dev->dev_param->link_dev_info.num;
     uint8_t online_flag = 0;
 
     for (uint8_t i = AMP_1; i < AMP_LAST; i++)
@@ -232,15 +255,15 @@ static void adc2_to_param(AdcInfo_T *p_adc, dev_manage_t *dev)
     }
     //工作电压
     dev_param_t *p_param = dev->dev_param;
-    p_param->mv_amp_work = p_adc->value_mv[3] * GET_VOLTAGE_SCALE(1.01, 20, 0.05);
+    p_param->mv_amp_work = p_adc->value_mv[3] * GET_VOLTAGE_SCALE(1.051, 20, +0.05);
     p_param->cpu_temp = 0;
 }
 
 static void calcula_vswr(dev_manage_t *dev)
 {
-    //static float limit_watt[AMP_DR + 2] = {20.0};
+    // static float limit_watt[AMP_DR + 2] = {20.0};
 
-    float limit_watt = p_device->p_threshold_info->spwr_of_vswr_10x/10;
+    float limit_watt = p_device->p_threshold_info->spwr_of_vswr_10x / 10;
 
     float forward_watt, reverse_watt;
 
@@ -277,7 +300,6 @@ static void get_temp_max(void)
     p_device->all_module_info.temp_10X = max_temp;
 }
 
-
 /**
  * @brief    计算总电流、最大电流、整体功率
  * @return   {*}
@@ -295,7 +317,7 @@ static void cal_curr_param(void)
     {
         curr_one = (p_one_module + i)->current;
         curr_all += curr_one;
-        curr_max = MAX_VALUE(curr_max,curr_one);
+        curr_max = MAX_VALUE(curr_max, curr_one);
     }
 
     p_param->curr_all = curr_all;
@@ -313,10 +335,9 @@ static uint8_t check_dev_link_num(void)
 {
     log_i("start detect module online num.");
     uint8_t link_num = 0, success_cnt = 0;
-    uint8_t detect_cnt[9] = {0, 0, 0, 0, 0, 0, 0, 0,0};
+    uint8_t detect_cnt[9] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
     int32_t xResult;
     const amp_module_t *one_module = p_device->modules + AMP_DR;
-
 
     //默认全部在线
     memset(p_device->dev_param->link_dev_info.status, 1, AMP_LAST);
@@ -341,7 +362,7 @@ static uint8_t check_dev_link_num(void)
             p_device->dev_param->link_dev_info.status[i] = 0;
         }
     }
-    
+
     p_device->dev_param->link_dev_info.num = link_num;
 
     log_i("stop detect module online num.");

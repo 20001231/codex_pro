@@ -2,7 +2,7 @@
  * @Author       : sansi
  * @Date         : 2021-03-29 09:48:51
  * @LastEditors  : sansi
- * @LastEditTime : 2023-01-29 09:58:46
+ * @LastEditTime : 2023-01-31 16:30:22
  * @FilePath     : \MDK-ARMd:\hqf\code\2023\bp130\APP\dev_manage.c
  * @brief        :  
  */
@@ -22,10 +22,7 @@ int test_size = sizeof(dev_manage_t);
 static CCMRAM amp_module_t modules_param[AMP_LAST + 1] = {0};
 
 //衰减表
-
 static uint16_t vga_table[50*4] = {0};
-
-extern osThreadId_t DebugThread_id;
 
 //按下异常
 //高电平异常
@@ -63,7 +60,7 @@ void device_init(dev_manage_t *dev, dev_interface_t *interface)
 
     for (size_t i = 0; i < ARR_SIZE(vga_table); i++)
     {
-        vga_table[i] = 1300-5*i;
+        vga_table[i] = 1300 - 5 * i;
     }
     
 }
@@ -190,8 +187,7 @@ uint8_t dc_pwr_en_gpio(uint8_t en)
  */
 uint8_t amp_protect_gpio(uint8_t en)
 {
-    //gpio_bit_write(PROTECT_PA_ALL_GPIO_Port, PROTECT_PA_ALL_Pin, en);
-    
+    gpio_bit_write(ALARM_ARM_GPIO_PORT, ALARM_ARM_PIN, en);
     return 0;
 }
 
@@ -258,15 +254,14 @@ uint8_t set_led_gpio(uint8_t led, uint8_t en)
 }
 
 
-
 /**
- * @brief    
- * @param    {uint8_t} att_0_1
+ * @brief    最大200，即 200*0.25 = 50dB
+ * @param    {uint8_t} att_0_25
  * @return   {*}
  * @author   sansi
  */
 void set_att(uint16_t att_0_25)
 {
     att_0_25 = att_0_25 > 200 ? 200 : att_0_25;
-    DAC0_L12DH = vga_table[att_0_25];
+    DAC0_R12DH = vga_table[att_0_25];
 }

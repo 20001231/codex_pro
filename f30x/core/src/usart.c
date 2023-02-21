@@ -11,8 +11,6 @@
 #define USART0_DATA_ADDRESS ((uint32_t)&USART_DATA(USART0))
 #define USART2_DATA_ADDRESS ((uint32_t)&USART_DATA(USART2))
 
-__IO uint32_t usart_rx_flag = 0;
-
 uint8_t usart0_rx_buf[128] = {0};
 uint8_t usart2_rx_buf[128] = {0};
 
@@ -33,7 +31,7 @@ void MX_USART1_UART_Init(void)
 
     /* USART configure */
     usart_deinit(USART0);
-    usart_baudrate_set(USART0, 460800u);
+    usart_baudrate_set(USART0, 115200u);
     usart_parity_config(USART0, USART_PM_NONE);
     usart_word_length_set(USART0, USART_WL_8BIT);
     usart_stop_bit_set(USART0, USART_STB_1BIT);
@@ -166,11 +164,9 @@ void SS_UART_Transmit(uint32_t usart_periph, uint8_t *pData, uint16_t Size)
 {
     for (uint16_t i = 0; i < Size; i++)
     {
-        while (RESET == usart_flag_get(usart_periph, USART_FLAG_TBE))
-            ;
+        while (RESET == usart_flag_get(usart_periph, USART_FLAG_TBE));
         usart_data_transmit(usart_periph, *(pData + i));
     }
 
-    while (RESET == usart_flag_get(usart_periph, USART_FLAG_TC))
-        ;
+    while (RESET == usart_flag_get(usart_periph, USART_FLAG_TC));
 }

@@ -2,7 +2,7 @@
  * @Author       : sansi
  * @Date         : 2023-01-05 14:46:38
  * @LastEditors  : sansi
- * @LastEditTime : 2023-01-09 10:01:13
+ * @LastEditTime : 2023-01-31 09:19:37
  * @FilePath     : \MDK-ARMd:\hqf\code\2023\bp130\version.h
  * @brief        :  
  */
@@ -12,12 +12,12 @@
 
 //auto version ctrl start
 
-#define MONTH              01 
-#define PATCH_VER          1 
+#define MONTH              02 
+#define PATCH_VER          2 
 #define MINOR_VER          0 
 #define MAJOR_VER          1 
-#define SHORT_VERSION      "1.0.1" 
-#define VERISION           "v1.0.1-8efa0038d" 
+#define SHORT_VERSION      "1.0.2" 
+#define VERISION           "v1.0.2-3a4c36bce" 
 
 //auto version ctrl end
 
@@ -28,61 +28,4 @@
 
 
 #endif // VERSION_H
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 

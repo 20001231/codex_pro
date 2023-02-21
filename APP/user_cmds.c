@@ -2,7 +2,7 @@
  * @Author       : sansi
  * @Date         : 2021-10-20 16:25:16
  * @LastEditors  : sansi
- * @LastEditTime : 2023-01-29 10:01:15
+ * @LastEditTime : 2023-01-31 14:49:29
  * @FilePath     : \MDK-ARMd:\hqf\code\2023\bp130\APP\user_cmds.c
  * @brief        :
  */
@@ -91,6 +91,8 @@ static void set_alc(uint8_t code, const uint8_t *data, uint8_t len)
         return;
     }
 
+    uint16_t dbm_2_bin(uint16_t dBm_10x);
+
     //ALC的值有一个范围
     if ((alc_value >= low_th) && (alc_value <= high_th))
     {
@@ -98,8 +100,10 @@ static void set_alc(uint8_t code, const uint8_t *data, uint8_t len)
 
         pid_device.ctrl_code = code;
         pid_device.alc = alc_value;
-        pid_device.set_bin = DBM_2_BIN(alc_value);
+        pid_device.set_bin = dbm_2_bin(alc_value);
         pid_device.enable_flag = 1;
+        const uint8_t setOk[] = {0x7E, 0x7E, 0x08, 0x9a, 0xa2, 0x00, 0x0A, 0x0D};
+        m_interface.write(setOk, sizeof(setOk));
 
     }
     else
@@ -440,14 +444,23 @@ static void cb_read_adc_volt(uint8_t code, const uint8_t *data, uint8_t len)
     adc_info.tail = 0x0d0a;
     adc_info.frame_len = sizeof(adc_info);
     adc_info.ctrl_code = 0xb0;
+    
+    adc_info.adc1[0] = p_adc1_info->value_mv[1];
+    adc_info.adc1[1] = p_adc2_info->value_mv[0];
+    adc_info.adc1[2] = p_adc1_info->value_mv[0];
+    
+    adc_info.adc0[2] = p_adc2_info->value_mv[3];
 
-    memcpy(adc_info.adc0, p_adc1_info->value_mv, 2 * 8);
-    memcpy(adc_info.adc1, p_adc2_info->value_mv, 2 * 8);
+//    memcpy(adc_info.adc0, p_adc1_info->value_mv, 2 * 8);
+//    memcpy(adc_info.adc1, p_adc2_info->value_mv, 2 * 8);
 
 
     //没有ad7888
     memset(adc_info.spi0, 0, 2 * 8);
     memset(adc_info.spi1, 0, 2 * 8);
+    
+    adc_info.spi0[0] = p_adc2_info->value_mv[2];
+    adc_info.spi1[0] = p_adc2_info->value_mv[1];
 
     adc_info.check = check_sum_16(&adc_info.frame_len, adc_info.frame_len - 6);
 

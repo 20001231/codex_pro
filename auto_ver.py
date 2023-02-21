@@ -60,5 +60,8 @@ insert_info(start_idx, f'#define MONTH              {time.strftime("%m")} ')
  
     
 with open(path + "\\version.h", 'w', encoding="utf-8") as f:
-    for i in file_text:
-        f.write(i+"\n")
+    for i,t in enumerate(file_text) :
+        if i < len(file_text)-1:
+            f.write(t + "\n")
+        else:
+            f.write(t)

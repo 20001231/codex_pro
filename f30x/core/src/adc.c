@@ -51,8 +51,8 @@ void MX_ADC1_Init(void)
 
 
     /* ADC regular channel config */
-    adc_regular_channel_config(ADC0, 0, ADC_CHANNEL_11, ADC_SAMPLETIME_55POINT5);
-    adc_regular_channel_config(ADC0, 1, ADC_CHANNEL_10, ADC_SAMPLETIME_55POINT5);
+    adc_regular_channel_config(ADC0, 0, ADC_CHANNEL_10, ADC_SAMPLETIME_55POINT5);
+    adc_regular_channel_config(ADC0, 1, ADC_CHANNEL_11, ADC_SAMPLETIME_55POINT5);
 
     /* ADC trigger config */
     adc_external_trigger_config(ADC0, ADC_REGULAR_CHANNEL, ENABLE);
