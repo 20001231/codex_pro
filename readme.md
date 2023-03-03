@@ -75,3 +75,28 @@
 | ---- | ------- | ---- | ---- |
 |      | PC4~PC7 |      |      |
 
+
+
+## VGA芯片
+
+### 增益-电压控制曲线图
+
+*Gain and Gain Law Conformance vs. V~GAIN~ over Temperature at 900 MHz*
+
+![image-20230223092519842](readme.assets/image-20230223092519842.png)
+
+### 实际使用
+
+```c
+// 初始化
+static uint16_t vga_table[50*4] = {0};    
+for (size_t i = 0; i < ARR_SIZE(vga_table); i++)
+{
+    vga_table[i] = ((1300 - 5 * i) * 4096) / 3300;
+}
+
+// 使用
+att_0_25 = att_0_25 > 200 ? 200 : att_0_25;
+DAC0_R12DH = vga_table[att_0_25];
+```
+

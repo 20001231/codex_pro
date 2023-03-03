@@ -2,7 +2,7 @@
  * @Author       : sansi
  * @Date         : 2021-03-29 09:48:51
  * @LastEditors  : sansi
- * @LastEditTime : 2023-01-31 16:30:22
+ * @LastEditTime : 2023-02-23 09:46:31
  * @FilePath     : \MDK-ARMd:\hqf\code\2023\bp130\APP\dev_manage.c
  * @brief        :  
  */
@@ -57,12 +57,10 @@ void device_init(dev_manage_t *dev, dev_interface_t *interface)
     dev->sys_ctrl_reg.word = p_dev_storage_info->sys_ctrl_reg;
 
     //初始化衰减表
-
     for (size_t i = 0; i < ARR_SIZE(vga_table); i++)
     {
-        vga_table[i] = 1300 - 5 * i;
+        vga_table[i] = ((1300 - 5 * i) * 4096) / 3300;
     }
-    
 }
 
 /**
@@ -76,17 +74,16 @@ void update_th_info(void)
     threshold_info_t  *th_info = p_device->p_threshold_info;
     uint16_t *stoge_th = p_dev_storage_info->protected_th;
 
-    th_info->temp_10x = stoge_th[TH_TEMP_OVER] ;
-    th_info->vswr_10x = stoge_th[TH_VSWR_OVER] ;
+    th_info->temp_10x = stoge_th[TH_TEMP_OVER];
+    th_info->vswr_10x = stoge_th[TH_VSWR_OVER];
     th_info->current_10x = stoge_th[TH_CUR_OVER];
     th_info->pin_10x = stoge_th[TH_PIN_OVER];
     th_info->pwr_ctr_10x = stoge_th[TH_PWR_CTR_OVER];
     th_info->dBm_err_10x = stoge_th[TH_PWR_ERR_OVER];
-    th_info->diff_cur_10x = stoge_th[TH_CUR_DIF_OVER];  
+    th_info->diff_cur_10x = stoge_th[TH_CUR_DIF_OVER];
     th_info->dr_current_10x = stoge_th[TH_DR_OC];
-    th_info->monitor_amp_mv = stoge_th[TH_VOLT_VOER]*100;
+    th_info->monitor_amp_mv = stoge_th[TH_VOLT_VOER] * 100;
     th_info->spwr_of_vswr_10x = stoge_th[TH_SPWR_OF_VSWR];
-
 }
 
 /**

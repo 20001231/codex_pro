@@ -2,7 +2,7 @@
  * @Author       : sansi
  * @Date         : 2022-08-22 09:12:51
  * @LastEditors  : sansi
- * @LastEditTime : 2023-02-20 14:44:02
+ * @LastEditTime : 2023-03-02 10:04:32
  * @FilePath     : \MDK-ARMd:\hqf\code\2023\bp130\APP\shell_user_cmd.c
  * @brief        :  
  */
@@ -44,9 +44,14 @@ static void dis_info(void)
 {
     shellPrint(&shell, "\r\n功放电压: %d mv"
                        "\r\nCPU温度: %.1f C"
+                       "\r\nDC开关状态: %d"
+                       "\r\nuart enable state:%0x"
                        "\r\n",
                p_device->dev_param->mv_amp_work,
-               p_device->dev_param->cpu_temp);
+               p_device->dev_param->cpu_temp,
+               p_device->dev_param->sr.bits.DC_42_EN_,
+               USART_CTL0(COM_UART.usart_periph) & USART_CTL0_UEN
+               );
 
     shellPrint(&shell, "运行时间: %s", p_device->interface->get_times_string(p_device->run_times));
 }
@@ -127,6 +132,7 @@ void dis_amp_info()
 
     shellWriteString(&shell, "\r\n---------------------other param-------------------------"
                              "\r\nvswr\t  pin\t\t  mgc\t  alc\t");
+                             
     shellPrint(&shell, "\r\n%.1f:1\t  %.1fdBm\t  %d\t  %.1fdBm\t",
                comput_vswr(p_all->forward_watt, p_all->reverse_watt, 1), p_device->pin_dBm, p_device->mgc_2x, p_device->alc_10x * .1f);
 
@@ -319,11 +325,9 @@ static void init_flash(void)
 }
 SHELL_EXPORT_CMD(SHELL_CMD_PERMISSION(0) | SHELL_CMD_TYPE(SHELL_TYPE_CMD_FUNC) | SHELL_CMD_DISABLE_RETURN, init_flash, init_flash,init flash);
 
-
-
 static void set_dac_mv(uint16_t mv)
 {
-    uint16_t bin_code = mv*4096/3300;
+    uint16_t bin_code = mv * 4096 / 3300;
     DAC0_R12DH = bin_code;
 }
 SHELL_EXPORT_CMD(SHELL_CMD_PERMISSION(0) | SHELL_CMD_TYPE(SHELL_TYPE_CMD_FUNC) | SHELL_CMD_DISABLE_RETURN, set_dac_mv, set_dac_mv,set dac output voltage);

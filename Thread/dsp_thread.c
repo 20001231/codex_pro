@@ -244,25 +244,30 @@ static void adc2_to_param(AdcInfo_T *p_adc, dev_manage_t *dev)
 
     uint8_t online_flag = 0;
 
+    //工作电压
+    dev_param_t *p_param = dev->dev_param;
+    uint16_t volt_mv = p_adc->value_mv[3] * GET_VOLTAGE_SCALE(1.051, 20, +0.01);
+
+    p_param->mv_amp_work = volt_mv;
+    p_param->cpu_temp = 0;
+
     for (uint8_t i = AMP_DR; i < AMP_LAST; i++)
     {
         online_flag = p_device->dev_param->link_dev_info.status[i];
 
         p_one_module->temp_10X = (online_flag == 0) ? -1000 : ts_voltage_2_temp_10x(k, b, p_adc->value_mv[2]);
-        p_one_module->current = (online_flag == 0) ? 0 : p_adc->value_mv[1] / (100.0f);
+
+        //模块必须已在线 且 功放有工作电压 才计算电流
+        p_one_module->current = ((online_flag == 0) || (volt_mv <= 18000))
+                                    ? 0
+                                    : p_adc->value_mv[1] / (100.0f);
 
         p_one_module++;
     }
-    //工作电压
-    dev_param_t *p_param = dev->dev_param;
-    p_param->mv_amp_work = p_adc->value_mv[3] * GET_VOLTAGE_SCALE(1.051, 20, +0.05);
-    p_param->cpu_temp = 0;
 }
 
 static void calcula_vswr(dev_manage_t *dev)
 {
-    // static float limit_watt[AMP_DR + 2] = {20.0};
-
     float limit_watt = p_device->p_threshold_info->spwr_of_vswr_10x / 10;
 
     float forward_watt, reverse_watt;
@@ -320,7 +325,11 @@ static void cal_curr_param(void)
         curr_max = MAX_VALUE(curr_max, curr_one);
     }
 
-    p_param->curr_all = curr_all;
+    //模块总电流
+    p_device->all_module_info.current = curr_all;
+    //整体总电流
+    p_param->curr_all = curr_all + 0.01f;
+
     p_param->curr_max = curr_max;
 
     p_param->dev_dc_watts = p_param->mv_amp_work * curr_all / 1000.0f;
@@ -344,6 +353,7 @@ static uint8_t check_dev_link_num(void)
 
     for (size_t i = AMP_DR; i < AMP_LAST; i++)
     {
+        //不检测，默认只有AMP_1在线
         if (i != AMP_1)
         {
             detect_cnt[i] = 60;

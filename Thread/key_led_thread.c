@@ -2,7 +2,7 @@
  * @Author       : sansi
  * @Date         : 2021-09-15 09:47:26
  * @LastEditors  : sansi
- * @LastEditTime : 2023-01-31 16:24:02
+ * @LastEditTime : 2023-03-02 10:07:57
  * @FilePath     : \MDK-ARMd:\hqf\code\2023\bp130\Thread\key_led_thread.c
  * @brief        :
  */
@@ -63,11 +63,12 @@ void bkp_reg_init()
 //    __HAL_RCC_CLEAR_RESET_FLAGS();
 }
 
+static uint8_t run_led_flash = 50;
 
 void KeyLedThread(void const *argument)
 {
     //控制板上面的LED灯，非前面板灯
-    uint8_t run_led_flash = 10;
+
 
     //bkp_reg_init();
     
@@ -115,7 +116,7 @@ void KeyLedThread(void const *argument)
 
         osDelay(10);
 
-        if (times % run_led_flash == 0) // 100ms，LED闪烁
+        if (times % run_led_flash == 0) // LED闪烁
         {
             TRIGGER_RUN_LED;
         }
@@ -188,6 +189,8 @@ static void power_on()
     set_att(ATT_PRESET);
     // 开启串口通信
     usart_enable(COM_UART.usart_periph);
+    p_device->dev_param->sr.bits.DC_42_EN_ = 1;
+    run_led_flash = 10;
 
 }
 
@@ -206,6 +209,8 @@ static void power_off()
     }
     // 禁止串口通信
     usart_disable(COM_UART.usart_periph);
+    p_device->dev_param->sr.bits.DC_42_EN_ = 0;
+    run_led_flash = 50;
 
 }
 
