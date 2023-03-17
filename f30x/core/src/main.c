@@ -45,9 +45,9 @@ pid_dev_manage_t pid_device={
 int main(void)
 {
     
-    g_pid.Kp = 0.035f;
-    g_pid.Ki = 0.01f;
-    g_pid.Kd = 0.01f;
+    g_pid.Kp = 0.05;
+    g_pid.Ki = 0.02;
+    g_pid.Kd = 0.001f;
 
     SS_MspInit();
 

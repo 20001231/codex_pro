@@ -335,6 +335,8 @@ static void amp_protect(void)
         set_amp_en_gpio(SS_DISABLE);
         //拉高保护信号
         amp_protect_gpio(SS_ENABLE);
+        //关闭电源使能
+        dc_pwr_en_gpio(SS_DISABLE);
 
         //保护标志
         p_device->dev_param->sr.bits.PROTECTED = 1;

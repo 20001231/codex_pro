@@ -165,9 +165,9 @@ static void set_gain(uint8_t code, const uint8_t *data, uint8_t len)
         pid_device.enable_flag = 0;
 
         //预衰减是否加上？
-        pid_device.mgc = att_hex;
+        pid_device.mgc = att_hex + ATT_PRESET;
 
-        set_master_att(att_hex);
+        set_master_att(pid_device.mgc);
     }
     else
     {

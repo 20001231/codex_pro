@@ -82,7 +82,7 @@
 #define ERR_LIMIT ((20 * 4096) / 3300)
 
 //最大功率限制
-#define MAX_POWER_LIMIT 530
+#define MAX_POWER_LIMIT 560
 
 
 

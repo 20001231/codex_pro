@@ -13,11 +13,11 @@
 //auto version ctrl start
 
 #define MONTH              03 
-#define PATCH_VER          3 
+#define PATCH_VER          5 
 #define MINOR_VER          0 
 #define MAJOR_VER          1 
-#define SHORT_VERSION      "1.0.3" 
-#define VERISION           "v1.0.3-26579ce69" 
+#define SHORT_VERSION      "1.0.5" 
+#define VERISION           "v1.0.5-c0d7aa88f" 
 
 //auto version ctrl end
 

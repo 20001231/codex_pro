@@ -55,8 +55,10 @@ static void init_alc_coeff()
     {
         s_alc_k = 1;
     }
-    s_alc_k = 10 / s_alc_k;
     s_alc_b = -p_dev_storage_info->fwd_kb[1] / s_alc_k;
+    
+    s_alc_k = 1 / (s_alc_k * 10);
+    
 }
 
 void DSPThread(void const *argument)
@@ -223,7 +225,7 @@ static void adc1_to_param(AdcInfo_T *p_adc, dev_manage_t *dev)
     fwd_kb = p_dev_storage_info->fwd_kb;
 
     dev->pin_dBm = voltage_2_dBm_kb(pin_kb, p_adc->value_mv[0], -25, 20);
-    p_one_module->forward_dBm = voltage_2_dBm_kb(fwd_kb, p_adc->value_mv[1], 0, 60);
+    p_one_module->forward_dBm = voltage_2_dBm_kb(fwd_kb, p_adc->value_mv[1], 0, 57);
 }
 
 static void adc2_to_param(AdcInfo_T *p_adc, dev_manage_t *dev)
@@ -234,7 +236,7 @@ static void adc2_to_param(AdcInfo_T *p_adc, dev_manage_t *dev)
     float *rev_kb;
 
     rev_kb = p_dev_storage_info->rev_kb;
-    p_one_module->reverse_dBm = voltage_2_dBm_kb(rev_kb, p_adc->value_mv[0], 0, 60);
+    p_one_module->reverse_dBm = voltage_2_dBm_kb(rev_kb, p_adc->value_mv[0], 0, 57);
 
     //温度电流
     p_one_module = dev->modules + AMP_DR;
