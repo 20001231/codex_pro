@@ -34,7 +34,7 @@ static void version(void)
                        "\r\n编译日期: %d-%02d-%02d"
                        "\r\n设备编号: %s-#%04X",
                VERISION,
-               year, MONTH, day,
+               year, MONTH + 1, day,
                DEV_CODE, DEV_NUM);
 }
 SHELL_EXPORT_CMD(SHELL_CMD_PERMISSION(0) | SHELL_CMD_TYPE(SHELL_TYPE_CMD_FUNC) | SHELL_CMD_DISABLE_RETURN, version, version, version);
@@ -58,7 +58,7 @@ static void dis_info(void)
 SHELL_EXPORT_CMD(SHELL_CMD_PERMISSION(0) | SHELL_CMD_TYPE(SHELL_TYPE_CMD_FUNC) | SHELL_CMD_DISABLE_RETURN, dev_info, dis_info, display device information);
 
 extern AdcInfo_T *p_adc1_info;
-extern AdcInfo_T *p_adc2_info;
+
 // extern CCMRAM AdcInfo_T *p_ad7888_0,*p_ad7888_1;
 static void dis_adc_value(void)
 {
@@ -76,7 +76,7 @@ static void dis_adc_value(void)
         sprintf(ch_str + strlen(ch_str), "CH%d\t  ", i);
 
         sprintf(adc_str[0] + strlen(adc_str[0]), "%4dmv\t", p_adc1_info->value_mv[i]);
-        sprintf(adc_str[1] + strlen(adc_str[1]), "%4dmv\t", p_adc2_info->value_mv[i]);
+        sprintf(adc_str[1] + strlen(adc_str[1]), "%4dmv\t", p_adc1_info->value_mv[i]);
         // sprintf(adc_str[2] + strlen(adc_str[2]), "%4dmv\t", p_ad7888_0->value_mv[i]);
         // sprintf(adc_str[3] + strlen(adc_str[3]), "%4dmv\t", p_ad7888_1->value_mv[i]);
     }

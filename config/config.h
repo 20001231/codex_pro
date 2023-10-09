@@ -2,8 +2,8 @@
  * @Author       : sansi
  * @Date         : 2021-09-27 15:08:46
  * @LastEditors  : sansi
- * @LastEditTime : 2023-01-31 14:48:50
- * @FilePath     : \MDK-ARMd:\hqf\code\2023\bp130\config\config.h
+ * @LastEditTime : 2023-09-07 09:25:04
+ * @FilePath     : \bp130\config\config.h
  * @brief        :  
  */
 #ifndef __CONFIG_H
@@ -22,6 +22,7 @@
 
 #define COM_UART huart1
 
+//#define RS_485
 //#define SLAVE_UART huart6
 
 //#define GUI_UART huart2
@@ -37,12 +38,12 @@
 //   <o>ADC1 CH NUM <0-16>
 //   <i> Defines the ADC1 channel num.
 //   <i> Default: 0
-#define ADC1_CH_NUM 2
+#define ADC1_CH_NUM 6
 
 //   <o>ADC2 CH NUM <0-16>
 //   <i> Defines the ADC2 channel num.
 //   <i> Default: 0
-#define ADC2_CH_NUM 4
+#define ADC2_CH_NUM 0
 
 #if ADC2_CH_NUM > 0
 #define USE_CPU_ADC2
@@ -67,7 +68,7 @@
 
 #ifndef NO_GUI
 
-#define USE_TFT_GUI
+//#define USE_TFT_GUI
 
 #endif
 

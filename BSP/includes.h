@@ -17,7 +17,10 @@
 *********************************************************************************************************
 */
 
+#include  "stdarg.h"
 #include  "stdio.h"
+#include  "stdlib.h"
+#include  "math.h"
 #include  "string.h"
 
 /*
@@ -71,6 +74,7 @@
 /* 方便RTOS里面使用 */
 
 void  Init_Thread(void);
-
+//Thread Flags
+extern osThreadId_t MsgProThread_id;
 #endif
 

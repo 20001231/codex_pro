@@ -120,8 +120,8 @@ static void AppObjCreate(void)
     elog_set_filter_lvl(ELOG_LVL_DEBUG);
     elog_start();
 
-    GUI_MsgQueue_id = osMessageQueueNew(16,sizeof(uint32_t),&GUIQue_attr);
-    Slave_MsgQueue_id = osMessageQueueNew(16,sizeof(uint32_t),&SlaveQue_attr);
+//    GUI_MsgQueue_id = osMessageQueueNew(16,sizeof(uint32_t),&GUIQue_attr);
+//    Slave_MsgQueue_id = osMessageQueueNew(16,sizeof(uint32_t),&SlaveQue_attr);
 }
 
 void Init_Thread(void)

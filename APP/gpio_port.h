@@ -12,7 +12,7 @@
 #include "main.h"
 #include "gpio.h"
 
-#define TRIGGER_RUN_LED SS_GPIO_TogglePin(GPIOA, GPIO_PIN_15)
+#define TRIGGER_RUN_LED SS_GPIO_TogglePin(RUN_LED_GPIO_Port, RUN_LED_Pin)
 
 enum
 {

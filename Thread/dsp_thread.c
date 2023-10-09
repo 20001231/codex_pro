@@ -3,6 +3,7 @@
 #include "..\config\config.h"
 #include "..\APP\rw_flash.h"
 
+
 #define ADC_INIT(_num)                                        \
     extern CpuAdc_T tadc##_num;                               \
     static CCMRAM AdcInfo_T adc##_num##_info;                 \
@@ -60,7 +61,7 @@ static void init_alc_coeff()
     s_alc_k = 1 / (s_alc_k * 10);
     
 }
-
+__IO uint16_t g_pulse_width_th = (200 + 1)*10;
 void DSPThread(void const *argument)
 {
     int32_t xResult = 0;
@@ -71,7 +72,7 @@ void DSPThread(void const *argument)
     AD7888_Init();
 #endif
 
-    init_alc_coeff();
+    // init_alc_coeff();
 
     g_max_power_limit_hex = dbm_2_bin(MAX_POWER_LIMIT);
 
@@ -91,14 +92,14 @@ void DSPThread(void const *argument)
             if ((xResult & ADC1_CF))
             {
                 // SCB_InvalidateDCache_by_Addr((uint32_t *)tadc1.buffer, tadc1.size * 4);
-                // get_adc_average(&tadc1, p_adc1_info);
-                // adc_bin_2_mv(arm_ref, p_adc1_info);
-                // adc1_to_param(p_adc1_info, p_device);
+                get_adc_average(&tadc1, p_adc1_info);
+                adc_bin_2_mv(arm_ref, p_adc1_info);
+                adc1_to_param(p_adc1_info, p_device);
 
-                // all_sampl_flag = (all_sampl_flag == 0x00) ? 0x01 : all_sampl_flag;
+                all_sampl_flag = ADC1_CF;
             }
 
-#if defined USE_CPU_ADC2
+#ifdef USE_CPU_ADC2
 
             if (xResult & ADC2_CF)
             {
@@ -151,17 +152,24 @@ void DSPThread(void const *argument)
         }
 
         // ADC1,2都采集完成
-        if (cpu_adc_cf_flag == (ADC2_CF))
+        // if (cpu_adc_cf_flag == (ADC2_CF))
+        // {
+        //     cpu_adc_cf_flag = 0;
+        //     //计算驻波
+        //     calcula_vswr(p_device);
+        // }
+
+        if (all_sampl_flag == ADC1_CF)
         {
-            cpu_adc_cf_flag = 0;
+            all_sampl_flag = 0x00;
             //计算驻波
             calcula_vswr(p_device);
         }
-
-        if (all_sampl_flag == 0x02)
+        if (xResult & TIM4_UPIF)
         {
-            all_sampl_flag = 0x00;
-            cal_curr_param();
+            timer_interrupt_disable(TIMER4, TIMER_INT_UP);
+            p_device->modules->sr.bits.OVER_WIDTH = 1; 
+            log_e("over pulse err");
         }
     }
 }
@@ -217,15 +225,34 @@ static void ad7888_1_to_param(AdcInfo_T *p_adc, dev_manage_t *dev)
 
 static void adc1_to_param(AdcInfo_T *p_adc, dev_manage_t *dev)
 {
-    amp_module_t *p_one_module = &(dev->all_module_info);
-
-    float *pin_kb, *fwd_kb;
-
+    amp_module_t *p_one_module = dev->modules + AMP_1;
+    const float k = p_dev_storage_info->temp_sensor_kb[0];
+    const float b = p_dev_storage_info->temp_sensor_kb[1];
+    float *pin_kb, *fwd_kb, *rev_kb;
+    dev_param_t *p_param = dev->dev_param;
+    
     pin_kb = p_dev_storage_info->pin_kb;
     fwd_kb = p_dev_storage_info->fwd_kb;
+    rev_kb = p_dev_storage_info->rev_kb;
+    dev->pin_dBm = voltage_2_dBm_kb(pin_kb, p_adc->value_mv[4], -25, 20);
+    p_one_module->forward_dBm = voltage_2_dBm_kb(fwd_kb, p_adc->value_mv[2], 0, 57);
+    p_one_module->reverse_dBm = voltage_2_dBm_kb(rev_kb, p_adc->value_mv[3], 0, 57);
+    p_one_module->current =  p_adc->value_mv[1] / (50.0f);
+    p_one_module->temp_10X = ts_voltage_2_temp_10x(k, b, p_adc->value_mv[0]);
 
-    dev->pin_dBm = voltage_2_dBm_kb(pin_kb, p_adc->value_mv[0], -25, 20);
-    p_one_module->forward_dBm = voltage_2_dBm_kb(fwd_kb, p_adc->value_mv[1], 0, 57);
+    p_param->mv_amp_work = p_adc->value_mv[5] * GET_VOLTAGE_SCALE(1.051, 20, +0.01);
+    p_device->all_module_info.temp_10X = p_one_module->temp_10X;
+    //模块总电流
+    p_device->all_module_info.current = p_one_module->current;
+    //整体总电流
+    p_param->curr_all = p_one_module->current + 0.01f;
+
+    p_param->curr_max = p_one_module->current;
+
+    p_param->dev_dc_watts = p_param->mv_amp_work * p_one_module->current / 1000.0f;
+
+    
+
 }
 
 static void adc2_to_param(AdcInfo_T *p_adc, dev_manage_t *dev)
@@ -274,7 +301,7 @@ static void calcula_vswr(dev_manage_t *dev)
 
     float forward_watt, reverse_watt;
 
-    amp_module_t *p_fin_module = &(dev->all_module_info);
+    amp_module_t *p_fin_module = dev->modules + AMP_1;
 
     forward_watt = dbm_2_watt(p_fin_module->forward_dBm);
     reverse_watt = dbm_2_watt(p_fin_module->reverse_dBm);
@@ -305,6 +332,7 @@ static void get_temp_max(void)
         max_temp = MAX_VALUE(max_temp, temp_10x);
     }
     p_device->all_module_info.temp_10X = max_temp;
+
 }
 
 /**

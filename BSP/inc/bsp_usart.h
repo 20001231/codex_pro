@@ -9,8 +9,16 @@
 #ifndef __BSP_USART_H
 #define __BSP_USART_H
 
-#include "main.h"
+//#include "main.h"
+//#include "usart.h"
 #include "usart.h"
+#define DEBUG_UART huart3
+#ifdef DEBUG_UART
+#endif
+
+#define COM_UART huart1
+
+
 
 void uart_send_string(uint8_t *buf_str, uint16_t size);
 

@@ -77,7 +77,7 @@ void KeyLedThread(void const *argument)
 
     device_init(p_device, &dev_interface);
 
-    power_off();
+//    power_off();
 
     int32_t xResult = osThreadFlagsWait(MSG_DETECT_MODULE_NUM, osFlagsWaitAny, 1001u);
 
@@ -119,6 +119,7 @@ void KeyLedThread(void const *argument)
         if (times % run_led_flash == 0) // LED闪烁
         {
             TRIGGER_RUN_LED;
+            
         }
 
         if (times > 1500 / 10) // 1.5s之后
@@ -168,7 +169,6 @@ static void fan_ctrl(uint16_t cnt)
     {
         if (p_device->interface->set_fan_pwm != NULL)
         {
-
             if (p_device->dev_param->sr.bits.DC_42_IN)
             {
                 p_device->interface->set_fan_pwm(p_device->all_module_info.temp_10X);

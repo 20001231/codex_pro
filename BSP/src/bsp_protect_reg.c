@@ -56,7 +56,7 @@ static uint8_t analog_2_logic(uint8_t amp_id, uint8_t type)
         break;
 
     case TYPE_VSWR:
-        cmp_val = p_all_module->vswr*10;
+        cmp_val = p_one_modele->vswr*10;
         th_val = threshold.vswr_10x;
         break;
 
@@ -296,7 +296,8 @@ void set_status_reg(uint8_t id, uint8_t value)
             p_device->all_module_info.sr.bits.OVR_VOLT = value;
             break;
         case (OVR_PIN):
-            p_device->all_module_info.sr.bits.OVR_PIN = value;
+            p_device->other_alarm_reg.bits.OVR_PIN = value;
+
             break;
         case (ERR_M_PWR):
             // p_device->alarm_reg.bits.M_PWR = value;

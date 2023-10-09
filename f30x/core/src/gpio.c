@@ -33,6 +33,10 @@ void MX_GPIO_Init(void)
     gpio_init(MAX3491_DE_GPIO_PORT, GPIO_MODE_OUT_PP, GPIO_OSPEED_2MHZ, MAX3491_DE_PIN);
     gpio_bit_set(MAX3491_DE_GPIO_PORT, MAX3491_DE_PIN);
 
+    //SP485EEN-L RE
+    gpio_init(SP485_RE_GPIO_Port, GPIO_MODE_OUT_PP, GPIO_OSPEED_2MHZ, SP485_RE_Pin);
+    gpio_bit_reset(SP485_RE_GPIO_Port, SP485_RE_Pin);
+
     //enable arm
     gpio_init(Enable_PA_ALL_GPIO_Port, GPIO_MODE_OUT_PP, GPIO_OSPEED_MAX, Enable_PA_ALL_Pin);
     gpio_bit_reset(Enable_PA_ALL_GPIO_Port, Enable_PA_ALL_Pin);

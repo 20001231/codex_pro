@@ -2,17 +2,17 @@
  * @Author       : sansi
  * @Date         : 2021-10-26 13:25:01
  * @LastEditors  : sansi
- * @LastEditTime : 2022-08-26 14:59:08
- * @FilePath     : \MDK-ARMd:\hqf\code\8compound1\slave_arm\f30x\core\src\usart.c
- * @brief        :
+ * @LastEditTime : 2021-11-11 10:55:23
+ * @FilePath     : \bp101\f30x\core\src\usart.c
+ * @brief        :  
  */
 #include "usart.h"
 
 #define USART0_DATA_ADDRESS ((uint32_t)&USART_DATA(USART0))
 #define USART2_DATA_ADDRESS ((uint32_t)&USART_DATA(USART2))
 
-uint8_t usart0_rx_buf[128] = {0};
-uint8_t usart2_rx_buf[128] = {0};
+uint8_t usart0_rx_buf[255] = {0};
+uint8_t usart2_rx_buf[255] = {0};
 
 UART_HandleTypeDef huart1;
 UART_HandleTypeDef huart3;
@@ -31,7 +31,7 @@ void MX_USART1_UART_Init(void)
 
     /* USART configure */
     usart_deinit(USART0);
-    usart_baudrate_set(USART0, 115200u);
+    usart_baudrate_set(USART0, 115200U);
     usart_parity_config(USART0, USART_PM_NONE);
     usart_word_length_set(USART0, USART_WL_8BIT);
     usart_stop_bit_set(USART0, USART_STB_1BIT);
@@ -44,6 +44,7 @@ void MX_USART1_UART_Init(void)
     huart1.pRxBuffPtr = usart0_rx_buf;
     huart1.RxXferSize = sizeof(usart0_rx_buf);
 
+    
     huart1.channelx = DMA_CH4;
 
     SS_UART_MspInit(&huart1);
@@ -139,7 +140,7 @@ void SS_UART_MspInit(UART_HandleTypeDef *uartHandle)
 
         usart_interrupt_enable(USART2, USART_INT_IDLE);
 
-        nvic_irq_enable(USART2_IRQn, 10, 0);
+        nvic_irq_enable(USART2_IRQn, 11, 0);
     }
 }
 
@@ -147,7 +148,7 @@ void SS_UARTEx_ReceiveToIdle_DMA(UART_HandleTypeDef *uartHandle)
 {
 
     dma_channel_disable(uartHandle->dma_periph, uartHandle->channelx);
-    dma_transfer_number_config(uartHandle->dma_periph, uartHandle->channelx, uartHandle->RxXferSize);
+    dma_transfer_number_config(uartHandle->dma_periph, uartHandle->channelx, huart3.RxXferSize);
     dma_channel_enable(uartHandle->dma_periph, uartHandle->channelx);
 }
 
@@ -164,9 +165,8 @@ void SS_UART_Transmit(uint32_t usart_periph, uint8_t *pData, uint16_t Size)
 {
     for (uint16_t i = 0; i < Size; i++)
     {
-        while (RESET == usart_flag_get(usart_periph, USART_FLAG_TBE));
+        while (RESET == usart_flag_get(usart_periph, USART_FLAG_TBE))
+            ;
         usart_data_transmit(usart_periph, *(pData + i));
     }
-
-    while (RESET == usart_flag_get(usart_periph, USART_FLAG_TC));
 }

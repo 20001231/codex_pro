@@ -17,20 +17,6 @@
 void SS_MspInit();
 
 
-typedef struct _pid_dev_manage_t //设备管理
-{
-    uint16_t ctrl_code; //当前控制命令
-    uint16_t alc;       //当前ALC设置值
-    uint16_t mgc;       //当前agc值
-    int16_t set_bin;   //当前ALC目标值，对应电压
-
-    volatile uint16_t limit_flag : 1;
-    volatile uint16_t enable_flag : 1;
-} pid_dev_manage_t;
-
-
-extern pid_dev_manage_t pid_device;
-
 
 /* Private defines -----------------------------------------------------------*/
 
@@ -43,18 +29,21 @@ extern pid_dev_manage_t pid_device;
 #define ALARM_ARM_PIN GPIO_PIN_6
 #define ALARM_ARM_GPIO_PORT GPIOA
 
-#define RUN_LED_Pin GPIO_PIN_15
-#define RUN_LED_GPIO_Port GPIOA
+#define RUN_LED_Pin GPIO_PIN_0
+#define RUN_LED_GPIO_Port GPIOC
  
 
-#define MAX3491_DE_PIN GPIO_PIN_11
-#define MAX3491_DE_GPIO_PORT GPIOA
+#define MAX3491_DE_PIN GPIO_PIN_9
+#define MAX3491_DE_GPIO_PORT GPIOB
 
 #define Enable_PA_ALL_Pin GPIO_PIN_5
 #define Enable_PA_ALL_GPIO_Port GPIOB
 
 #define dc_pwr_en_Pin GPIO_PIN_7
 #define dc_pwr_en_GPIO_Port GPIOB
+
+#define SP485_RE_Pin GPIO_PIN_11
+#define SP485_RE_GPIO_Port GPIOA
 
 #define SRAM1
 #define CCMRAM

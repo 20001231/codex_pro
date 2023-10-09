@@ -2,8 +2,8 @@
  * @Author       : sansi
  * @Date         : 2021-10-28 13:24:46
  * @LastEditors  : sansi
- * @LastEditTime : 2023-01-06 11:39:40
- * @FilePath     : \MDK-ARMd:\hqf\code\2023\bp130\BSP\inc\bsp_cpu_adc.h
+ * @LastEditTime : 2023-09-07 09:25:06
+ * @FilePath     : \bp130\BSP\inc\bsp_cpu_adc.h
  * @brief        :  
  */
 #ifndef __BSP_CPU_ADC_H__
@@ -12,7 +12,7 @@
 #include "main.h"
 #include "adc.h"
 
-#define SAMP_CNT 1
+#define SAMP_CNT 8
 
 typedef struct _AdcInfo_T
 {

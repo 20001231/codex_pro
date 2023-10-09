@@ -151,18 +151,48 @@ void USART2_IRQHandler(void)
     }
 }
 
-
 extern void HAL_ADC_ConvCpltCallback(uint32_t adc_periph);
+
+void DMA0_Channel0_IRQHandler(void)
+{
+    if (RESET != dma_interrupt_flag_get(DMA0, DMA_CH0, DMA_INT_FLAG_FTF))
+    {
+        dma_interrupt_flag_clear(DMA0, DMA_CH0, DMA_INT_FLAG_FTF);
+
+        HAL_ADC_ConvCpltCallback(ADC0);
+    }
+}
+
+extern void HAL_TIM_ConvCpltCallback(uint32_t adc_periph);
 
 void DMA1_Channel3_4_IRQHandler(void)
 {
-    if (RESET != dma_interrupt_flag_get(DMA1, DMA_CH4, DMA_INT_FLAG_FTF))
+    if (dma_interrupt_flag_get(DMA1, DMA_CH4, DMA_INT_FLAG_FTF))
     {
-        dma_interrupt_flag_clear(DMA1, DMA_CH4, DMA_INT_FLAG_FTF);
-
-        HAL_ADC_ConvCpltCallback(ADC2);
+        dma_interrupt_flag_clear(DMA1, DMA_CH4, DMA_INT_FLAG_G);
+        HAL_TIM_ConvCpltCallback(TIMER4);
     }
 }
+
+void TIMER4_IRQHandler(void)
+{
+    // gpio_bit_set(GPIOC, GPIO_PIN_7);
+
+    if (timer_interrupt_flag_get(TIMER4, TIMER_INT_FLAG_CH1))
+    {
+        timer_interrupt_flag_clear(TIMER4, TIMER_INT_FLAG_CH1);
+        timer_counter_value_config(TIMER4, 0);
+    }
+
+    if (timer_interrupt_flag_get(TIMER4, TIMER_INT_FLAG_UP))
+    {
+        timer_interrupt_flag_clear(TIMER4, TIMER_INT_FLAG_UP);
+        HAL_TIM_ConvCpltCallback(TIMER4);
+    }
+
+    // gpio_bit_reset(GPIOC, GPIO_PIN_7);
+}
+
 
 
 

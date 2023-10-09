@@ -12,20 +12,24 @@
 
 //auto version ctrl start
 
-#define MONTH              03 
-#define PATCH_VER          5 
-#define MINOR_VER          0 
-#define MAJOR_VER          1 
-#define SHORT_VERSION      "1.0.5" 
-#define VERISION           "v1.0.5-c0d7aa88f" 
+#define VERISION    "v1.0-r5-8f4f0d998"
 
 //auto version ctrl end
 
 #define YEAR ((((__DATE__[7] - '0') * 10 + (__DATE__[8] - '0')) * 10 + (__DATE__[9] - '0')) * 10 + (__DATE__[10] - '0'))
 
+#define MONTH (__DATE__[2] == 'n'   ? (__DATE__[0] == 'J' ? 5 : 0) \
+               : __DATE__[2] == 'b' ? 1                            \
+               : __DATE__[2] == 'r' ? (__DATE__[0] == 'M' ? 2 : 3) \
+               : __DATE__[2] == 'y' ? 4                            \
+               : __DATE__[2] == 'l' ? 6                            \
+               : __DATE__[2] == 'g' ? 7                            \
+               : __DATE__[2] == 'p' ? 8                            \
+               : __DATE__[2] == 't' ? 9                            \
+               : __DATE__[2] == 'v' ? 10                           \
+                                    : 11)
 
 #define DAY ((__DATE__[4] == ' ' ? 0 : __DATE__[4] - '0') * 10 + (__DATE__[5] - '0'))
-
 
 #endif // VERSION_H
 

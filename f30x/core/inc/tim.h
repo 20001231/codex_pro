@@ -23,14 +23,24 @@ extern "C" {
 
 
 /* USER CODE BEGIN Private defines */
+typedef struct
+{
+    uint32_t *buffer_ch0;
+    uint16_t len_ch0;
+    
+    uint32_t *buffer_ch1;
+    uint16_t len_ch1;
+    
+    uint32_t *buffer_cf;
 
+}TIM_HandleTypeDef;
 /* USER CODE END Private defines */
 
 void MX_TIM3_Init(void);
 void MX_TIM2_Init(void);
-
+void SS_TIM4_Init(void);
 /* USER CODE BEGIN Prototypes */
-
+extern TIM_HandleTypeDef htim4;
 /* USER CODE END Prototypes */
 
 #ifdef __cplusplus

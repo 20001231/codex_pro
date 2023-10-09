@@ -35,7 +35,8 @@ typedef enum
     MSG_CTRL_THREAD_RUN = SS_BIT(6u),
     MSG_RX_SPI = SS_BIT(7u),
     MSG_ALARM = SS_BIT(8u),
-
+    TIM4_CH0_CF = SS_BIT(9u),
+    TIM4_UPIF = SS_BIT(10u),
 } MSG_ID_E;
 
 typedef enum
@@ -77,7 +78,7 @@ typedef union _amp_reg_t
         uint8_t OVR_VSWR : 1; //过驻波
         uint8_t ERR_HARD : 1; //功放硬件告警
         uint8_t OVR_VOLT : 1; //过压
-        uint8_t OVR_PIN : 1;  //过激励
+        uint8_t OVER_WIDTH : 1;
     } bits;
 } amp_reg_t;
 

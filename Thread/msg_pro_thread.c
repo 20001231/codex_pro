@@ -14,12 +14,12 @@ extern osThreadId_t DebugThread_id;
 extern osThreadId_t MsgProThread_id;
 extern bp_interface_t m_interface;
 
-extern const bp_command_t bp078_commands[];
+extern const bp_command_t bp_commands[];
 
 void MsgProThread(void const *argument)
 {
     user_usartInit();
-    init_ss_parser(bp078_commands, &m_interface);
+    init_ss_parser(bp_commands, &m_interface);
 
     int32_t xResult;
 

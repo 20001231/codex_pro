@@ -15,8 +15,6 @@
 #include "..\version.h"
 
 
-extern osMessageQueueId_t  Slave_MsgQueue_id; //
-
 #pragma pack(1)
 typedef struct _reply_info_t
 {
@@ -60,8 +58,18 @@ static size_t parser_read(const uint8_t *data, size_t len)
 
 static size_t parser_write(const uint8_t *data, size_t len)
 {
+#ifdef RS_485
+    gpio_bit_set(SP485_RE_GPIO_Port, SP485_RE_Pin);
+#endif
+    
 #ifdef COM_UART
     SS_UART_Transmit(COM_UART.usart_periph, (uint8_t *)data, len);
+#endif
+    
+#ifdef RS_485
+    while(RESET ==  usart_flag_get(COM_UART.usart_periph,USART_FLAG_TC));
+    usart_flag_clear(USART0, USART_FLAG_TC);
+    gpio_bit_reset(SP485_RE_GPIO_Port, SP485_RE_Pin);
 #endif
     return len;
 }
@@ -98,10 +106,6 @@ static void set_alc(uint8_t code, const uint8_t *data, uint8_t len)
     {
         p_device->alc_10x = alc_value;
 
-        pid_device.ctrl_code = code;
-        pid_device.alc = alc_value;
-        pid_device.set_bin = dbm_2_bin(alc_value);
-        pid_device.enable_flag = 1;
         const uint8_t setOk[] = {0x7E, 0x7E, 0x08, 0x9a, 0xa2, 0x00, 0x0A, 0x0D};
         m_interface.write(setOk, sizeof(setOk));
 
@@ -160,14 +164,7 @@ static void set_gain(uint8_t code, const uint8_t *data, uint8_t len)
 
     if ((att_hex <= mgc_max)) // 0.5dB 步进,协议为0.25dB步进
     {
-        pid_device.ctrl_code = code;
 
-        pid_device.enable_flag = 0;
-
-        //预衰减是否加上？
-        pid_device.mgc = att_hex + ATT_PRESET;
-
-        set_master_att(pid_device.mgc);
     }
     else
     {
@@ -436,7 +433,7 @@ static void cb_read_adc_volt(uint8_t code, const uint8_t *data, uint8_t len)
 {
 
     extern AdcInfo_T *p_adc1_info;
-    extern AdcInfo_T *p_adc2_info;
+
 
     static adc_info_t adc_info={0};
 
@@ -445,11 +442,11 @@ static void cb_read_adc_volt(uint8_t code, const uint8_t *data, uint8_t len)
     adc_info.frame_len = sizeof(adc_info);
     adc_info.ctrl_code = 0xb0;
     
-    adc_info.adc1[0] = p_adc1_info->value_mv[1];
-    adc_info.adc1[1] = p_adc2_info->value_mv[0];
-    adc_info.adc1[2] = p_adc1_info->value_mv[0];
+    adc_info.adc1[0] = p_adc1_info->value_mv[0];
+    adc_info.adc1[1] = p_adc1_info->value_mv[1];
+    adc_info.adc1[2] = p_adc1_info->value_mv[2];
     
-    adc_info.adc0[2] = p_adc2_info->value_mv[3];
+    adc_info.adc0[2] = p_adc1_info->value_mv[3];
 
 //    memcpy(adc_info.adc0, p_adc1_info->value_mv, 2 * 8);
 //    memcpy(adc_info.adc1, p_adc2_info->value_mv, 2 * 8);
@@ -459,8 +456,8 @@ static void cb_read_adc_volt(uint8_t code, const uint8_t *data, uint8_t len)
     memset(adc_info.spi0, 0, 2 * 8);
     memset(adc_info.spi1, 0, 2 * 8);
     
-    adc_info.spi0[0] = p_adc2_info->value_mv[2];
-    adc_info.spi1[0] = p_adc2_info->value_mv[1];
+    adc_info.spi0[0] = p_adc1_info->value_mv[4];
+    adc_info.spi1[0] = p_adc1_info->value_mv[5];
 
     adc_info.check = check_sum_16(&adc_info.frame_len, adc_info.frame_len - 6);
 
@@ -521,7 +518,7 @@ static void unknow(uint8_t code, const uint8_t *data, uint8_t len)
     log_e("code = %02x,未知命令.", code);
 }
 
-const bp_command_t bp078_commands[] = {
+const bp_command_t bp_commands[] = {
     {.ctrl_code = SET_ALC_VALUE, .callback = set_alc},
     {.ctrl_code = SET_ATT, .callback = set_gain},
     {.ctrl_code = SET_AMP_EN, .callback = cb_set_amp_en},
