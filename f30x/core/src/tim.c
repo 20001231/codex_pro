@@ -153,7 +153,7 @@ void SS_TIM4_Init(void)
 
     /* TIMER4 configuration */
     /* TIMER4 CH0 PWM input capture configuration */
-    timer_icinitpara.icpolarity = TIMER_IC_POLARITY_RISING;
+    timer_icinitpara.icpolarity = TIMER_IC_POLARITY_FALLING;//TIMER_IC_POLARITY_RISING;
     timer_icinitpara.icselection = TIMER_IC_SELECTION_DIRECTTI;
     timer_icinitpara.icprescaler = TIMER_IC_PSC_DIV8;
     timer_icinitpara.icfilter = 16 - 1;
@@ -212,7 +212,7 @@ void timer_dma_config(uint32_t timer_periph)
     {
         /* initialize DMA channel5 */
         dma_deinit(DMA1, DMA_CH4);
-        dma_deinit(DMA1, DMA_CH3);
+        dma_deinit(DMA1, DMA_CH3);  
 
         /* DMA channel5 initialize */
         dma_init_struct.periph_addr = (uint32_t)&TIMER_CH0CV(TIMER4);

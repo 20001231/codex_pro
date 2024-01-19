@@ -97,7 +97,7 @@ static uint8_t current_diff_read(uint8_t amp_id)
  */
 static uint8_t read_abnormal_gpio(uint8_t amp_id)
 {
-    extern const uint32_t abnormal_gpio[AMP_LAST][2];
+    extern const uint32_t abnormal_gpio[AMP_LAST][3];
 
     uint8_t value = 0;
 
@@ -207,7 +207,7 @@ uint8_t soft_vswr_read(void *arg)
     if ((OVER_VSWR_DR <= btn_id) && (btn_id <= OVER_VSWR_4))
     {
         uint8_t amp_id = btn_id - OVER_VSWR_DR;
-        if (amp_id == AMP_DR)
+        if (amp_id == AMP_1)
         {
             value = analog_2_logic(amp_id, TYPE_VSWR);
         }
@@ -282,7 +282,7 @@ void set_status_reg(uint8_t id, uint8_t value)
         index = (id - ABNORMAL_DR);
         SET_AMP_REG(ERR_HARD)
     }
-    else if ((OVER_VSWR_DR <= id) && (id <= OVER_VSWR_DR))
+    else if ((OVER_VSWR_DR <= id) && (id <= OVER_VSWR_1))
     {
         index = (id - OVER_VSWR_DR);
         //SET_AMP_REG(OVR_VSWR)

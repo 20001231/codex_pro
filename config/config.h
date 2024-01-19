@@ -22,7 +22,7 @@
 
 #define COM_UART huart1
 
-//#define RS_485
+#define RS_485
 //#define SLAVE_UART huart6
 
 //#define GUI_UART huart2

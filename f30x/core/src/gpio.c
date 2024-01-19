@@ -50,7 +50,10 @@ void MX_GPIO_Init(void)
 
     //Vprotect-current
     gpio_init(VPROTEC_GPIO_PORT, GPIO_MODE_IPD, GPIO_OSPEED_2MHZ, VPROTEC_PIN);
-
+    
+    gpio_init(i_alarm_pa1_GPIO_Port, GPIO_MODE_IPD, GPIO_OSPEED_2MHZ, i_alarm_pa1_Pin);
+    gpio_init(i_alarm_pa2_GPIO_Port, GPIO_MODE_IPD, GPIO_OSPEED_2MHZ, i_alarm_pa2_Pin);
+    gpio_init(i_alarm_pa3_GPIO_Port, GPIO_MODE_IPD, GPIO_OSPEED_2MHZ, i_alarm_pa3_Pin);
 
 }
 

@@ -515,7 +515,7 @@ static void user_button_init(void)
             REG_CALLBACK(soft_temp_read, ovr_temp_soft_cb);
         }
 
-        if ((OVER_VSWR_DR <= i) && (i <= (OVER_VSWR_DR)))//只有最终功率，将过驻波映射到驱动
+        if ((OVER_VSWR_DR <= i) && (i <= (OVER_VSWR_1)))//只有最终功率，将过驻波映射到驱动
         {
             REG_CALLBACK(soft_vswr_read, soft_vswr_cb);
         }
@@ -525,7 +525,7 @@ static void user_button_init(void)
             REG_CALLBACK(soft_current_read, soft_current_cb);
         }
 
-        if ((ABNORMAL_DR <= i) && (i <= ABNORMAL_DR + link_num)) //硬件信号检测
+        if ((ABNORMAL_DR <= i) && (i <= ABNORMAL_DR + 3)) //硬件信号检测
         {
             REG_CALLBACK(hardware_read, hardware_cb);
         }

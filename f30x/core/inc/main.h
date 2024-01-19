@@ -27,7 +27,7 @@ void SS_MspInit();
 #define DC_SWITCH_IN_GPIO_Port GPIOB
 
 #define ALARM_ARM_PIN GPIO_PIN_6
-#define ALARM_ARM_GPIO_PORT GPIOA
+#define ALARM_ARM_GPIO_PORT GPIOC
 
 #define RUN_LED_Pin GPIO_PIN_0
 #define RUN_LED_GPIO_Port GPIOC
@@ -45,6 +45,14 @@ void SS_MspInit();
 #define SP485_RE_Pin GPIO_PIN_11
 #define SP485_RE_GPIO_Port GPIOA
 
+#define i_alarm_pa1_Pin   GPIO_PIN_3      
+#define i_alarm_pa1_GPIO_Port GPIOC
+
+#define i_alarm_pa2_Pin   GPIO_PIN_4      
+#define i_alarm_pa2_GPIO_Port GPIOC
+
+#define i_alarm_pa3_Pin   GPIO_PIN_5      
+#define i_alarm_pa3_GPIO_Port GPIOC
 #define SRAM1
 #define CCMRAM
 

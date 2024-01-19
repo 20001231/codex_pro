@@ -205,7 +205,7 @@ static void reply_amp_status(uint8_t code, const uint8_t *data, uint8_t len)
  */
 static void reply_amp_info(uint8_t code, const uint8_t *data, uint8_t len)
 {
-    amp_module_t *p_all = &p_device->all_module_info;
+    amp_module_t *p_all = p_device->modules + AMP_1;;
     reply_info_t send = {
 
         .head = 0x7e7e,
@@ -442,11 +442,11 @@ static void cb_read_adc_volt(uint8_t code, const uint8_t *data, uint8_t len)
     adc_info.frame_len = sizeof(adc_info);
     adc_info.ctrl_code = 0xb0;
     
-    adc_info.adc1[0] = p_adc1_info->value_mv[0];
-    adc_info.adc1[1] = p_adc1_info->value_mv[1];
-    adc_info.adc1[2] = p_adc1_info->value_mv[2];
+    adc_info.adc1[0] = p_adc1_info->value_mv[2];
+    adc_info.adc1[1] = p_adc1_info->value_mv[3];
     
-    adc_info.adc0[2] = p_adc1_info->value_mv[3];
+    adc_info.adc0[0] = p_adc1_info->value_mv[4];
+    adc_info.adc0[1] = p_adc1_info->value_mv[5];
 
 //    memcpy(adc_info.adc0, p_adc1_info->value_mv, 2 * 8);
 //    memcpy(adc_info.adc1, p_adc2_info->value_mv, 2 * 8);
@@ -456,8 +456,8 @@ static void cb_read_adc_volt(uint8_t code, const uint8_t *data, uint8_t len)
     memset(adc_info.spi0, 0, 2 * 8);
     memset(adc_info.spi1, 0, 2 * 8);
     
-    adc_info.spi0[0] = p_adc1_info->value_mv[4];
-    adc_info.spi1[0] = p_adc1_info->value_mv[5];
+    adc_info.spi0[0] = p_adc1_info->value_mv[0];
+    adc_info.spi1[0] = p_adc1_info->value_mv[1];
 
     adc_info.check = check_sum_16(&adc_info.frame_len, adc_info.frame_len - 6);
 

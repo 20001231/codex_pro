@@ -234,13 +234,13 @@ static void adc1_to_param(AdcInfo_T *p_adc, dev_manage_t *dev)
     pin_kb = p_dev_storage_info->pin_kb;
     fwd_kb = p_dev_storage_info->fwd_kb;
     rev_kb = p_dev_storage_info->rev_kb;
-    dev->pin_dBm = voltage_2_dBm_kb(pin_kb, p_adc->value_mv[4], -25, 20);
-    p_one_module->forward_dBm = voltage_2_dBm_kb(fwd_kb, p_adc->value_mv[2], 0, 57);
-    p_one_module->reverse_dBm = voltage_2_dBm_kb(rev_kb, p_adc->value_mv[3], 0, 57);
-    p_one_module->current =  p_adc->value_mv[1] / (50.0f);
-    p_one_module->temp_10X = ts_voltage_2_temp_10x(k, b, p_adc->value_mv[0]);
+    dev->pin_dBm = voltage_2_dBm_kb(pin_kb, p_adc->value_mv[3], -25, 20);
+    p_one_module->forward_dBm = voltage_2_dBm_kb(fwd_kb, p_adc->value_mv[1], 0, 60);
+    p_one_module->reverse_dBm = voltage_2_dBm_kb(rev_kb, p_adc->value_mv[2], 0, 60);
+    p_one_module->current =  p_adc->value_mv[0] / (100.0f);
+    p_one_module->temp_10X = lm26_voltage_2_temp_10x(p_adc->value_mv[5]);//ts_voltage_2_temp_10x(k, b, p_adc->value_mv[5]);
 
-    p_param->mv_amp_work = p_adc->value_mv[5] * GET_VOLTAGE_SCALE(1.051, 20, +0.01);
+    p_param->mv_amp_work = p_adc->value_mv[4] * GET_VOLTAGE_SCALE(1.051, 20, +0.01)/1000;
     p_device->all_module_info.temp_10X = p_one_module->temp_10X;
     //模块总电流
     p_device->all_module_info.current = p_one_module->current;
