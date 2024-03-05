@@ -240,7 +240,7 @@ static void adc1_to_param(AdcInfo_T *p_adc, dev_manage_t *dev)
     p_one_module->current =  p_adc->value_mv[0] / (100.0f);
     p_one_module->temp_10X = lm26_voltage_2_temp_10x(p_adc->value_mv[5]);//ts_voltage_2_temp_10x(k, b, p_adc->value_mv[5]);
 
-    p_param->mv_amp_work = p_adc->value_mv[4] * GET_VOLTAGE_SCALE(1.051, 20, +0.01)/1000;
+    p_param->mv_amp_work = p_adc->value_mv[4] * GET_VOLTAGE_SCALE(1.051, 20, +0.01);
     p_device->all_module_info.temp_10X = p_one_module->temp_10X;
     //模块总电流
     p_device->all_module_info.current = p_one_module->current;
