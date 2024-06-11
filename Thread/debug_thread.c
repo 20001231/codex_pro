@@ -26,7 +26,7 @@ CCMRAM lwrb_t shell_fifo;
 
 signed short userShellWrite(char *data, unsigned short len)
 {
-    uart_send_string((uint8_t *)data, len);
+//    uart_send_string((uint8_t *)data, len);
     SEGGER_RTT_Write(0, data, len);
     return (signed short)len;
 }

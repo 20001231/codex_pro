@@ -32,6 +32,7 @@ typedef enum
   X(RST_DEV, , "复位设备")                   \
   X(SET_AMP_EN, = 0x20, "功放使能")          \
   X(FAN_CTRL, , "风扇控制")                  \
+  X(OVER_VSWR_SW, , "过驻波开关")            \
   X(SET_ALC_VALUE, = 0x40, "设置ALC功率")    \
   X(SAVE_2_FLASH, = 0x50, "存Flash")         \
   X(SET_CONF_INFO, , "配置信息")             \

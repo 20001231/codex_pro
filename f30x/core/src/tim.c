@@ -2,8 +2,8 @@
  * @Author       : sansi
  * @Date         : 2022-08-25 13:39:29
  * @LastEditors  : sansi
- * @LastEditTime : 2023-01-06 16:04:59
- * @FilePath     : \MDK-ARMd:\hqf\code\2023\bp130\f30x\core\src\tim.c
+ * @LastEditTime : 2024-06-07 09:51:57
+ * @FilePath     : \BP177\f30x\core\src\tim.c
  * @brief        :
  */
 
@@ -153,7 +153,7 @@ void SS_TIM4_Init(void)
 
     /* TIMER4 configuration */
     /* TIMER4 CH0 PWM input capture configuration */
-    timer_icinitpara.icpolarity = TIMER_IC_POLARITY_FALLING;//TIMER_IC_POLARITY_RISING;
+    timer_icinitpara.icpolarity = TIMER_IC_POLARITY_FALLING;//TIMER_IC_POLARITY_FALLING    TIMER_IC_POLARITY_RISING
     timer_icinitpara.icselection = TIMER_IC_SELECTION_DIRECTTI;
     timer_icinitpara.icprescaler = TIMER_IC_PSC_DIV8;
     timer_icinitpara.icfilter = 16 - 1;

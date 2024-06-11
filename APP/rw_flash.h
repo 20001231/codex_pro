@@ -60,7 +60,7 @@ typedef struct _dev_storage_info_t
 
     // unused pass
     uint32_t reserved1[64];
-
+    uint8_t vswr_sw;
 } dev_storage_info_t;
 
 typedef struct _rw_flash_t

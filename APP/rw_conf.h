@@ -41,7 +41,7 @@ enum
 
 #define LIST_OF_SAVE_TH        \
   X(TH_TEMP_OVER, = 0, 850)    \
-  X(TH_VSWR_OVER, , 100)        \
+  X(TH_VSWR_OVER, , 200)        \
   X(TH_CUR_OVER, , 80)        \
   X(TH_DR_OC, , 15)            \
   X(TH_PIN_OVER, , 130)        \
@@ -49,7 +49,7 @@ enum
   X(TH_PWR_ERR_OVER, , 60)     \
   X(TH_CUR_DIF_OVER, , 35)     \
   X(TH_VOLT_VOER, , (51.5 * 10)) \
-  X(TH_SPWR_OF_VSWR, , 200)
+  X(TH_SPWR_OF_VSWR, , 1000)
 
 enum
 {

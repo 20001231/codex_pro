@@ -8,7 +8,7 @@
  */
 #include "includes.h"
 #include "bsp_protect_reg.h"
-
+#include "rw_flash.h"
 threshold_info_t threshold = {
     .temp_10x = 850,             // 85 ℃ /0.1℃ 为单位
     .monitor_amp_mv = 44 * 1000, // xx mv为单位
@@ -56,7 +56,10 @@ static uint8_t analog_2_logic(uint8_t amp_id, uint8_t type)
         break;
 
     case TYPE_VSWR:
-        cmp_val = p_one_modele->vswr*10;
+        if(p_dev_storage_info->vswr_sw)
+            cmp_val = p_one_modele->vswr*10;
+        else
+            cmp_val = 0;
         th_val = threshold.vswr_10x;
         break;
 

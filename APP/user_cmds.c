@@ -484,6 +484,25 @@ static void cb_read_pin(uint8_t code, const uint8_t *data, uint8_t len)
     log_v(m_interface.cmd_translate(code));
 }
 
+static void cb_vswr_sw(uint8_t code, const uint8_t *data, uint8_t len)
+{
+    uint8_t vsrw_en = *data;
+
+    const static uint8_t opc_ok[] = {0x7e, 0x7e, 0x08, 0x97, 0x9f, 0x00, 0x0a, 0x0d};
+    
+    if(vsrw_en == 0x01)
+    {
+        p_dev_storage_info->protected_th[1] = 200;
+        p_dev_storage_info->vswr_sw = 1;
+    }
+    else
+        p_dev_storage_info->vswr_sw = 0;
+     
+
+    m_interface.write(opc_ok, sizeof(opc_ok));
+    log_v(m_interface.cmd_translate(code));
+}
+
 static void cb_read_in_version(uint8_t code, const uint8_t *data, uint8_t len)
 {
     uint8_t send_buf[64] = {0};
@@ -533,6 +552,7 @@ const bp_command_t bp_commands[] = {
     {.ctrl_code = READ_ADC_VOLT, .callback = cb_read_adc_volt},
     {.ctrl_code = FAN_CTRL, .callback = cb_fan_ctrl},
     {.ctrl_code = READ_IN_VERSION, .callback = cb_read_in_version},
+    {.ctrl_code = OVER_VSWR_SW, .callback = cb_vswr_sw},
     {.ctrl_code = RST_DEV, .callback = cb_rst_dev},
     CTRL_CMD_LIST_END,
 };
