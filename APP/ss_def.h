@@ -2,8 +2,8 @@
  * @Author       : sansi
  * @Date         : 2021-09-22 19:04:56
  * @LastEditors  : sansi
- * @LastEditTime : 2023-01-11 13:25:37
- * @FilePath     : \MDK-ARMd:\hqf\code\2023\bp130\APP\ss_def.h
+ * @LastEditTime : 2025-07-25 17:26:23
+ * @FilePath     : \BP255\APP\ss_def.h
  * @brief        :
  */
 #ifndef __SS_DEF_H
@@ -79,6 +79,7 @@ typedef union _amp_reg_t
         uint8_t ERR_HARD : 1; //功放硬件告警
         uint8_t OVR_VOLT : 1; //过压
         uint8_t OVER_WIDTH : 1;
+        uint8_t OVR_DUTY : 1; //过占空比
     } bits;
 } amp_reg_t;
 
@@ -119,6 +120,11 @@ typedef union _sys_ctrl_reg_t //设备控制寄存器
         uint32_t FAN_CTRL_MODE : 1; //风扇控制模式，0--->线性，1--->指数
         uint32_t ALC_ENABLE : 1;    // ALC启用
         uint32_t MGC_ENABLE : 1;    // MGC启用
+        uint32_t UART_TFT_EN : 1;   // 屏幕启用
+        uint32_t ALC_SOFT : 1;   // 0-->硬件，1-->软件
+        uint32_t UART_TFT_TOUCH : 1;   // 0-->无触摸，1-->触摸
+        uint32_t INIT_EN_STATE : 1;   // 0-->默认低电平，1-->默认高电平
+        uint32_t CPLD_EN_STATE : 1;   // 0-->默认低电平，1-->默认高电平
     } bits;
 } sys_ctrl_reg_t;
 
@@ -135,6 +141,7 @@ typedef struct _run_times_t
 typedef struct _dev_param_t //整机的其它参数
 {
     uint16_t mv_amp_work; //工作电压
+    uint16_t mv_amp_work1; //工作电压
     float curr_all;       //总电流 = 模块总电流 + 其它电流
     float curr_max;       //模块之间最大电流
 
@@ -230,7 +237,7 @@ typedef struct _dev_manage_t //设备管理
     filter_dev_info_t slave_dev;
 
     float pin_dBm;    //输入功率
-
+    uint8_t rs485_addr;
     uint16_t alc_10x; //alc set value 0.1dBm
     uint16_t mgc_2x;  //mgc set value 0.5dB
 

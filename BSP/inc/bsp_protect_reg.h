@@ -17,24 +17,13 @@
     X(OVER_TEMP_2, )     \
     X(OVER_TEMP_3, )     \
     X(OVER_TEMP_4, )     \
-    X(OVER_TEMP_5, )     \
-    X(OVER_TEMP_6, )     \
-    X(OVER_TEMP_7, )     \
-    X(OVER_TEMP_8, )     \
     X(OVER_VSWR_DR, )    \
     X(OVER_VSWR_1, )     \
-    X(OVER_VSWR_2, )     \
-    X(OVER_VSWR_3, )     \
-    X(OVER_VSWR_4, )     \
     X(OVER_CURRENT_DR, ) \
     X(OVER_CURRENT_1, )  \
     X(OVER_CURRENT_2, )  \
     X(OVER_CURRENT_3, )  \
     X(OVER_CURRENT_4, )  \
-    X(OVER_CURRENT_5, )  \
-    X(OVER_CURRENT_6, )  \
-    X(OVER_CURRENT_7, )  \
-    X(OVER_CURRENT_8, )  \
     X(ABNORMAL_DR, )     \
     X(ABNORMAL_1, )      \
     X(ABNORMAL_2, )      \

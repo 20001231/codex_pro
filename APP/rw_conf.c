@@ -163,13 +163,21 @@ static void set_mgc_range(uint8_t _1dB)
  */
 static uint8_t set_detect_conf(uint8_t *data, uint8_t len)
 {
-    const int32_t *r_data = (int32_t *)data;
+//    const int32_t *r_data = (int32_t *)data;
 
-    set_pin_param(r_data[0], r_data[1]);
-    set_pout_param(r_data[2], r_data[3]);
-    set_rpwr_param(r_data[4], r_data[5]);
-    
-    return (sizeof(int32_t) * 6);
+//    set_pin_param(r_data[0], r_data[1]);
+//    set_pout_param(r_data[2], r_data[3]);
+//    set_rpwr_param(r_data[4], r_data[5]);
+//    
+//    return (sizeof(int32_t) * 6);
+    const int size = sizeof(float) * 8;
+    float *p_kxb = p_dev_storage_info->pin_kb;
+    if (len == size)
+    {
+        memcpy(p_dev_storage_info->pin_kb, data, size);
+        return size;
+    }
+    return 0;
 }
 
 
@@ -253,14 +261,18 @@ static uint8_t set_mgc_conf(uint8_t *data, uint8_t len)
  */
 static uint8_t get_detect_conf(uint8_t *data, uint8_t len)
 {
-    int32_t *w_data = (int32_t *)data;
-    float *p_kxb = p_dev_storage_info->pin_kb;
-    for (uint8_t i = 0; i < 6; i++)
-    {
-        w_data[i] = *(p_dev_storage_info->pin_kb + i) * 65536;
-    }
+//    int32_t *w_data = (int32_t *)data;
+//    float *p_kxb = p_dev_storage_info->pin_kb;
+//    for (uint8_t i = 0; i < 6; i++)
+//    {
+//        w_data[i] = *(p_dev_storage_info->pin_kb + i) * 65536;
+//    }
 
-    return (sizeof(int32_t) * 6);
+//    return (sizeof(int32_t) * 6);
+    const int size = sizeof(float) * 8;
+    float *p_kxb = p_dev_storage_info->pin_kb;
+    memcpy(data, p_kxb, size);
+    return size;
 }
 
 /**
@@ -323,19 +335,28 @@ static uint8_t get_mgc_conf(uint8_t *data, uint8_t len)
  */
 static uint8_t set_fan_ts(uint8_t *data, uint8_t len)
 {
-    int32_t *w_data = (int32_t *)data;
+//    int32_t *w_data = (int32_t *)data;
 
-    uint8_t data_len = len >> 2;
+//    uint8_t data_len = len >> 2;
 
 
-    float *p_kxb = p_dev_storage_info->fan_ctrl_kb;
+//    float *p_kxb = p_dev_storage_info->fan_ctrl_kb;
 
-    for (uint8_t i = 0; i < 6 && (i < data_len); i++)
-    {
-        p_kxb[i] = *(w_data + i) / 65536;
-    }
+//    for (uint8_t i = 0; i < 6 && (i < data_len); i++)
+//    {
+//        p_kxb[i] = *(w_data + i) / 65536;
+//    }
 
-    return (sizeof(int32_t) * 6);
+//    return (sizeof(int32_t) * 6);
+      const int size = sizeof(float) * 6;
+      float *p_kxb = p_dev_storage_info->fan_ctrl_kb;
+
+      if (len == size)
+      {
+          memcpy(p_kxb, data, size);
+          return size;
+      }
+      return 0;
 }
 
 /**
@@ -347,14 +368,18 @@ static uint8_t set_fan_ts(uint8_t *data, uint8_t len)
  */
 static uint8_t get_fan_ts(uint8_t *data, uint8_t len)
 {
-    int32_t *w_data = (int32_t *)data;
-    float *p_kxb = p_dev_storage_info->fan_ctrl_kb;
-    for (uint8_t i = 0; i < 6; i++)
-    {
-        w_data[i] = *(p_dev_storage_info->fan_ctrl_kb + i) * 65536;
-    }
+//    int32_t *w_data = (int32_t *)data;
+//    float *p_kxb = p_dev_storage_info->fan_ctrl_kb;
+//    for (uint8_t i = 0; i < 6; i++)
+//    {
+//        w_data[i] = *(p_dev_storage_info->fan_ctrl_kb + i) * 65536;
+//    }
 
-    return (sizeof(int32_t) * 6);
+//    return (sizeof(int32_t) * 6);
+    float *p_kxb = p_dev_storage_info->fan_ctrl_kb;
+    const int size = sizeof(float) * 6;
+    memcpy(data, p_kxb, size);
+    return size;
 }
 
 

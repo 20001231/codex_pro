@@ -20,39 +20,79 @@ void SS_MspInit();
 
 /* Private defines -----------------------------------------------------------*/
 
-#define VPROTEC_PIN GPIO_PIN_2
+#define VPROTEC_PIN GPIO_PIN_6
 #define VPROTEC_GPIO_PORT GPIOB
 
-#define DC_SWITCH_IN_Pin GPIO_PIN_14
-#define DC_SWITCH_IN_GPIO_Port GPIOB
+#define VPROTEC0_PIN GPIO_PIN_9
+#define VPROTEC0_GPIO_PORT GPIOC
 
-#define ALARM_ARM_PIN GPIO_PIN_6
-#define ALARM_ARM_GPIO_PORT GPIOC
+#define VPROTEC1_PIN GPIO_PIN_7
+#define VPROTEC1_GPIO_PORT GPIOB
 
-#define RUN_LED_Pin GPIO_PIN_0
+#define VPROTEC2_PIN GPIO_PIN_8
+#define VPROTEC2_GPIO_PORT GPIOB
+
+#define VPROTEC3_PIN GPIO_PIN_9
+#define VPROTEC3_GPIO_PORT GPIOB
+
+#define POWER_ERR_PIN GPIO_PIN_6
+#define POWER_ERR_GPIO_PORT GPIOC
+
+#define RS485_ADD_A0_PIN GPIO_PIN_14
+#define RS485_ADD_A0_GPIO_PORT GPIOB
+
+#define RS485_ADD_A1_PIN GPIO_PIN_15
+#define RS485_ADD_A1_GPIO_PORT GPIOB
+
+#define SOVER_WIDTH_PIN GPIO_PIN_13
+#define SOVER_WIDTH_GPIO_PORT GPIOB
+
+#define SOVER_DUTY_PIN GPIO_PIN_12
+#define SOVER_DUTY_GPIO_PORT GPIOB
+
+#define OVER_WIDTH_PIN GPIO_PIN_11
+#define OVER_WIDTH_GPIO_PORT GPIOB
+
+#define OVER_DUTY_PIN GPIO_PIN_10
+#define OVER_DUTY_GPIO_PORT GPIOB
+
+#define DC_SWITCH_IN_Pin GPIO_PIN_15
+#define DC_SWITCH_IN_GPIO_Port GPIOA
+
+#define RUN_LED_Pin GPIO_PIN_7
 #define RUN_LED_GPIO_Port GPIOC
  
-
 #define MAX3491_DE_PIN GPIO_PIN_9
 #define MAX3491_DE_GPIO_PORT GPIOB
 
-#define Enable_PA_ALL_Pin GPIO_PIN_5
-#define Enable_PA_ALL_GPIO_Port GPIOB
+#define Enable_PA_ALL_Pin GPIO_PIN_8
+#define Enable_PA_ALL_GPIO_Port GPIOA
 
-#define dc_pwr_en_Pin GPIO_PIN_7
-#define dc_pwr_en_GPIO_Port GPIOB
+#define dc_pwr_en_Pin GPIO_PIN_11
+#define dc_pwr_en_GPIO_Port GPIOA
 
-#define SP485_RE_Pin GPIO_PIN_11
-#define SP485_RE_GPIO_Port GPIOA
+#define SP485_RE_Pin GPIO_PIN_8
+#define SP485_RE_GPIO_Port GPIOC
 
-#define i_alarm_pa1_Pin   GPIO_PIN_3      
-#define i_alarm_pa1_GPIO_Port GPIOC
+#define CPLD_RST_PIN GPIO_PIN_12
+#define CPLD_RST_GPIO_PORT GPIOC
 
-#define i_alarm_pa2_Pin   GPIO_PIN_4      
-#define i_alarm_pa2_GPIO_Port GPIOC
+#define CPLD_EN_PIN GPIO_PIN_15
+#define CPLD_EN_GPIO_PORT GPIOC
 
-#define i_alarm_pa3_Pin   GPIO_PIN_5      
-#define i_alarm_pa3_GPIO_Port GPIOC
+#define ALARM_LED_Pin GPIO_PIN_2
+#define ALARM_LED_GPIO_Port GPIOB
+
+#define VSWR_LED_Pin GPIO_PIN_3
+#define VSWR_LED_GPIO_Port GPIOB
+
+#define DC_RUN_LED_Pin GPIO_PIN_5
+#define DC_RUN_LED_GPIO_Port GPIOB
+
+#define TEMP_LED_Pin GPIO_PIN_4
+#define TEMP_LED_GPIO_Port GPIOB
+
+
 #define SRAM1
 #define CCMRAM
 

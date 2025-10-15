@@ -93,10 +93,12 @@ void DSPThread(void const *argument)
             {
                 // SCB_InvalidateDCache_by_Addr((uint32_t *)tadc1.buffer, tadc1.size * 4);
                 get_adc_average(&tadc1, p_adc1_info);
-                adc_bin_2_mv(arm_ref, p_adc1_info);
+                adc_bin_2_mv(arm_ref, p_adc1_info,ADC1_CH_NUM);
                 adc1_to_param(p_adc1_info, p_device);
 
                 all_sampl_flag = ADC1_CF;
+                
+                get_temp_max();
             }
 
 #ifdef USE_CPU_ADC2
@@ -104,18 +106,14 @@ void DSPThread(void const *argument)
             if (xResult & ADC2_CF)
             {
                 get_adc_average(&tadc2, p_adc2_info);
-                adc_bin_2_mv(arm_ref, p_adc2_info);
+                adc_bin_2_mv(arm_ref, p_adc2_info,ADC2_CH_NUM);
                 adc2_to_param(p_adc2_info, p_device);
-
-                get_adc_average(&tadc1, p_adc1_info);
-                adc_bin_2_mv(arm_ref, p_adc1_info);
-                adc1_to_param(p_adc1_info, p_device);
 
                 cpu_adc_cf_flag = ADC2_CF;
 
                 all_sampl_flag = 0x02;
-
-                get_temp_max();
+                cal_curr_param();
+                
             }
 #endif
 
@@ -152,19 +150,19 @@ void DSPThread(void const *argument)
         }
 
         // ADC1,2都采集完成
-        // if (cpu_adc_cf_flag == (ADC2_CF))
-        // {
-        //     cpu_adc_cf_flag = 0;
-        //     //计算驻波
-        //     calcula_vswr(p_device);
-        // }
-
-        if (all_sampl_flag == ADC1_CF)
+        if (cpu_adc_cf_flag == (ADC2_CF))
         {
-            all_sampl_flag = 0x00;
+            cpu_adc_cf_flag = 0;
             //计算驻波
             calcula_vswr(p_device);
         }
+
+        // if (all_sampl_flag == ADC1_CF)
+        // {
+        //     all_sampl_flag = 0x00;
+        //     //计算驻波
+        //     calcula_vswr(p_device);
+        // }
         if (xResult & TIM4_UPIF)
         {
             timer_interrupt_disable(TIMER4, TIMER_INT_UP);
@@ -225,74 +223,75 @@ static void ad7888_1_to_param(AdcInfo_T *p_adc, dev_manage_t *dev)
 
 static void adc1_to_param(AdcInfo_T *p_adc, dev_manage_t *dev)
 {
-    amp_module_t *p_one_module = dev->modules + AMP_1;
+    amp_module_t *p_one_module = dev->modules; // 修改为直接指向模块数组
     const float k = p_dev_storage_info->temp_sensor_kb[0];
     const float b = p_dev_storage_info->temp_sensor_kb[1];
-    float *pin_kb, *fwd_kb, *rev_kb;
+
     dev_param_t *p_param = dev->dev_param;
-    
-    pin_kb = p_dev_storage_info->pin_kb;
-    fwd_kb = p_dev_storage_info->fwd_kb;
-    rev_kb = p_dev_storage_info->rev_kb;
-    dev->pin_dBm = voltage_2_dBm_kb(pin_kb, p_adc->value_mv[3], -25, 20);
-    p_one_module->forward_dBm = voltage_2_dBm_kb(fwd_kb, p_adc->value_mv[1], 0, 60);
-    p_one_module->reverse_dBm = voltage_2_dBm_kb(rev_kb, p_adc->value_mv[2], 0, 60);
-    p_one_module->current =  p_adc->value_mv[0] / (100.0f);
-    p_one_module->temp_10X = lm26_voltage_2_temp_10x(p_adc->value_mv[5]);//ts_voltage_2_temp_10x(k, b, p_adc->value_mv[5]);
-
-    p_param->mv_amp_work = p_adc->value_mv[4] * GET_VOLTAGE_SCALE(1.051, 20, +0.01);
-    p_device->all_module_info.temp_10X = p_one_module->temp_10X;
-    //模块总电流
-    p_device->all_module_info.current = p_one_module->current;
-    //整体总电流
-    p_param->curr_all = p_one_module->current + 0.01f;
-
-    p_param->curr_max = p_one_module->current;
-
-    p_param->dev_dc_watts = p_param->mv_amp_work * p_one_module->current / 1000.0f;
 
     
+    
+    // 末级电流1-4 (ADC_IN2/3/5/6 - 分别对应AMP_1至AMP_4模块)
+    if(p_param->mv_amp_work > 45000)
+    {
+      p_one_module[AMP_1].current = p_adc->value_mv[0] / 100.0f;
+      p_one_module[AMP_2].current = p_adc->value_mv[1] / 100.0f;
+      p_one_module[AMP_3].current = p_adc->value_mv[2] / 100.0f;
+      p_one_module[AMP_4].current = p_adc->value_mv[3] / 100.0f;
+    }
+    else
+    {
+      p_one_module[AMP_1].current = 0;
+      p_one_module[AMP_2].current = 0;
+      p_one_module[AMP_3].current = 0;
+      p_one_module[AMP_4].current = 0;
+    }
+
+    // 末级温度1-4 (ADC_IN7/8/9/10 - 分别对应AMP_1至AMP_4模块)
+    p_one_module[AMP_1].temp_10X = ts_voltage_2_temp_10x(k, b,p_adc->value_mv[4]);
+    
+    p_one_module[AMP_2].temp_10X = ts_voltage_2_temp_10x(k, b,p_adc->value_mv[5]);
+    p_one_module[AMP_3].temp_10X = ts_voltage_2_temp_10x(k, b,p_adc->value_mv[6]);
+    p_one_module[AMP_4].temp_10X = ts_voltage_2_temp_10x(k, b,p_adc->value_mv[7]);
+    p_param->mv_amp_work1 = p_adc->value_mv[8] * GET_VOLTAGE_SCALE(10.001, 20, +0.01);
 
 }
 
 static void adc2_to_param(AdcInfo_T *p_adc, dev_manage_t *dev)
 {
-
+    float *pin_kb, *fwd_kb, *rev_kb;
+    dev_param_t *p_param = dev->dev_param;
     amp_module_t *p_one_module = &(dev->all_module_info);
-
-    float *rev_kb;
-
-    rev_kb = p_dev_storage_info->rev_kb;
-    p_one_module->reverse_dBm = voltage_2_dBm_kb(rev_kb, p_adc->value_mv[0], 0, 57);
-
-    //温度电流
-    p_one_module = dev->modules + AMP_DR;
-
+    amp_module_t *p_module = dev->modules; // 修改为直接指向模块数组
     const float k = p_dev_storage_info->temp_sensor_kb[0];
     const float b = p_dev_storage_info->temp_sensor_kb[1];
+    // pin_kb = p_dev_storage_info->pin_kb;
+    fwd_kb = p_dev_storage_info->fwd_kb;
+    rev_kb = p_dev_storage_info->rev_kb;
 
-    uint8_t online_flag = 0;
+    // 电流 (ADC_IN0 PA0 - AMP_DR模块)
+    if(p_param->mv_amp_work > 45000)
+    {
+      p_module[AMP_DR].current = p_adc->value_mv[0] / 1000.0f;
+    }
+    else
+      p_module[AMP_DR].current = 0;
+    // 温度 (ADC_IN1 PA1 - AMP_DR模块)
+    p_module[AMP_DR].temp_10X = ts_voltage_2_temp_10x(k, b,p_adc->value_mv[1]);
+    
+    
+    // 功率计算 (保持原逻辑)
+    // dev->pin_dBm = voltage_2_dBm_kb(pin_kb, p_adc->value_mv[3], -25, 20);
 
-    //工作电压
-    dev_param_t *p_param = dev->dev_param;
-    uint16_t volt_mv = p_adc->value_mv[3] * GET_VOLTAGE_SCALE(1.051, 20, +0.01);
+    p_one_module->forward_dBm = voltage_2_dBm_kb(fwd_kb, p_adc->value_mv[2], 42, 69);
+    p_one_module->reverse_dBm = voltage_2_dBm_kb(rev_kb, p_adc->value_mv[3], 42, 69);
 
-    p_param->mv_amp_work = volt_mv;
+    p_param->mv_amp_work = p_adc->value_mv[4] * GET_VOLTAGE_SCALE(1.051, 20, +0.01);
+    
+
     p_param->cpu_temp = 0;
 
-    for (uint8_t i = AMP_DR; i < AMP_LAST; i++)
-    {
-        online_flag = p_device->dev_param->link_dev_info.status[i];
 
-        p_one_module->temp_10X = (online_flag == 0) ? -1000 : ts_voltage_2_temp_10x(k, b, p_adc->value_mv[2]);
-
-        //模块必须已在线 且 功放有工作电压 才计算电流
-        p_one_module->current = ((online_flag == 0) || (volt_mv <= 18000))
-                                    ? 0
-                                    : p_adc->value_mv[1] / (100.0f);
-
-        p_one_module++;
-    }
 }
 
 static void calcula_vswr(dev_manage_t *dev)
@@ -301,7 +300,7 @@ static void calcula_vswr(dev_manage_t *dev)
 
     float forward_watt, reverse_watt;
 
-    amp_module_t *p_fin_module = dev->modules + AMP_1;
+    amp_module_t *p_fin_module = &(dev->all_module_info);
 
     forward_watt = dbm_2_watt(p_fin_module->forward_dBm);
     reverse_watt = dbm_2_watt(p_fin_module->reverse_dBm);
@@ -326,7 +325,7 @@ static void get_temp_max(void)
     const int dev_num = p_device->dev_param->link_dev_info.num;
 
     //不考虑驱动温度
-    for (size_t i = AMP_1; i <= dev_num; i++)
+    for (size_t i = AMP_DR; i <= 4  ; i++)
     {
         temp_10x = (p_one_module + i)->temp_10X;
         max_temp = MAX_VALUE(max_temp, temp_10x);
@@ -373,6 +372,7 @@ static void cal_curr_param(void)
 static uint8_t check_dev_link_num(void)
 {
     log_i("start detect module online num.");
+    float arm_ref = 3333.0f / 4096, adc1_a = tadc1.a;
     uint8_t link_num = 0, success_cnt = 0;
     uint8_t detect_cnt[9] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
     int32_t xResult;
@@ -381,14 +381,38 @@ static uint8_t check_dev_link_num(void)
     //默认全部在线
     memset(p_device->dev_param->link_dev_info.status, 1, AMP_LAST);
 
-    for (size_t i = AMP_DR; i < AMP_LAST; i++)
+    for (size_t i = 0; i < (32 + 32); i++) //连续检测N次
     {
-        //不检测，默认只有AMP_1在线
-        if (i != AMP_1)
+        xResult = osThreadFlagsWait(ADC1_CF, osFlagsWaitAll, 20ul);
+
+        if (xResult & ADC1_CF)
         {
-            detect_cnt[i] = 60;
+            success_cnt++;
+            get_adc_average(&tadc1, p_adc1_info);
+            adc_bin_2_mv(arm_ref, p_adc1_info, ADC1_CH_NUM);
+            adc1_to_param(p_adc1_info, p_device);
+
+
+            if (i > 32)//预采集N次
+            {
+                for (size_t i = AMP_DR; i < AMP_5; i++)//只检测驱动和四个模块
+                {
+                    if ((one_module + i)->temp_10X <= -900) //-100℃以下，说明温度传感器完全上拉，即没有模块
+                    {
+                        detect_cnt[i]++;
+                    }
+                }
+            }
         }
     }
+    // for (size_t i = AMP_DR; i < AMP_LAST; i++)
+    // {
+    //     //不检测，默认只有AMP_1在线
+    //     if (i != AMP_1)
+    //     {
+    //         detect_cnt[i] = 60;
+    //     }
+    // }
 
     for (size_t i = AMP_DR; i < AMP_LAST; i++)
     {
@@ -403,7 +427,7 @@ static uint8_t check_dev_link_num(void)
         }
     }
 
-    p_device->dev_param->link_dev_info.num = link_num;
+    p_device->dev_param->link_dev_info.num = 4;
 
     log_i("stop detect module online num.");
 

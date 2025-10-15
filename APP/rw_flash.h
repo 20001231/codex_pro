@@ -44,7 +44,7 @@ typedef struct _dev_storage_info_t
     float pin_kb[2]; //输入  kx+b
     float fwd_kb[2]; //正向  kx+b
     float rev_kb[2]; //反向  kx+b
-
+    float alc_kb[2]; //ALC  kx+b
     uint16_t protected_th[16]; //依次为过温、过驻波、过流 阈值10倍....
 
     uint8_t alc_th[2];  //[low_th,high_th], unit: 1 dBm
@@ -57,7 +57,16 @@ typedef struct _dev_storage_info_t
     uint32_t sys_ctrl_reg; //控制寄存器
 
     uint32_t reserved0[41];
-
+    uint16_t tx_delay_ms; //上报信息间隔
+    float bin_2_dbm[2];//电压值转换功率值
+    float P;
+    float I;
+    float D;
+    
+    float dbm_2_bin[2];//功率值转换电压值
+    float Max_Limit;
+    float ALC_Debug;
+    int dac_data;
     // unused pass
     uint32_t reserved1[64];
     uint8_t vswr_sw;

@@ -66,7 +66,7 @@ int16_t ts_voltage_2_temp_10x(float k, float b, uint16_t voltage)
     //正斜率
     if (k > 0.1 && b < 0)
     {
-        voltage_th[0] = 100;
+        voltage_th[0] = 0;
         voltage_th[1] = 1750;
     }
 
@@ -146,7 +146,7 @@ float voltage_2_dBm_kb(const float kb[2], uint16_t mv, float min_dbm, float max_
 
     if (dbm <= min_dbm)
     {
-        dbm = min_dbm;
+        dbm = 0;
     }
     else if (dbm >= max_dbm)
     {

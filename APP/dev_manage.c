@@ -98,7 +98,7 @@ void init_flash_param()
 
     //保护阈值相关
     uint16_t protected_th[16];
-
+    
     memset(protected_th,0xff,sizeof(protected_th));
 
 #define X(def, val, th) protected_th[def] = th;
@@ -111,12 +111,17 @@ void init_flash_param()
     memcpy(p_dev_storage_info->alc_th, (uint8_t[]){30, 60, 50, 0xff}, 4);
 
     //风扇，温度参数相关
-    memcpy(p_dev_storage_info->fan_ctrl_kb, (float[]){2, -200, 81, 0.003, -0.9248, 1960}, 4 * 6);
+    memcpy(p_dev_storage_info->fan_ctrl_kb, (float[]){2, -200, 81, 0.003, 1, -500}, 4 * 6);
 
     //系统参数控制相关
     sys_ctrl_reg_t reg = {.word = 0};
     p_dev_storage_info->sys_ctrl_reg = 0;
+    #ifdef BP255
+        p_dev_storage_info->sys_ctrl_reg = 64;//默认使能为高
+    #endif
+    
 
+    
     //end
 }
 
@@ -153,6 +158,17 @@ void soft_reset_mcu(void)
 }
 
 /**
+ * @brief    cpld初始化
+ * @return   {*}
+ * @author   sansi
+ */
+void CPLD_RST(uint8_t en)
+{
+    gpio_bit_write(CPLD_EN_GPIO_PORT, CPLD_EN_PIN,en);
+    gpio_bit_write(CPLD_RST_GPIO_PORT, CPLD_RST_PIN,en);
+}
+
+/**
  * @brief    设置功放使能，高电平有效
  * @param    {uint8_t} en
  * @return   {*}
@@ -184,7 +200,7 @@ uint8_t dc_pwr_en_gpio(uint8_t en)
  */
 uint8_t amp_protect_gpio(uint8_t en)
 {
-    gpio_bit_write(ALARM_ARM_GPIO_PORT, ALARM_ARM_PIN, en);
+//    gpio_bit_write(ALARM_ARM_GPIO_PORT, ALARM_ARM_PIN, en);
     return 0;
 }
 
@@ -240,13 +256,13 @@ uint8_t set_att_gpio(uint8_t bin)
 uint8_t set_led_gpio(uint8_t led, uint8_t en)
 {
     extern const uint32_t gpio[LED_LAST][2];
-
+    #ifdef BP259
     if (led < LED_LAST)
     {
-        //gpio_bit_write(gpio[led][0], gpio[led][1], en);
+        gpio_bit_write(gpio[led][0], gpio[led][1], en);
         return 0;
     }
-
+    #endif
     return -1;
 }
 
@@ -260,5 +276,51 @@ uint8_t set_led_gpio(uint8_t led, uint8_t en)
 void set_att(uint16_t att_0_25)
 {
     att_0_25 = att_0_25 > 200 ? 200 : att_0_25;
-    DAC0_R12DH = vga_table[att_0_25];
+    DAC0_R12DH = DAC_OUT(p_dev_storage_info->dac_data);
+//    DAC0_R12DH = vga_table[att_0_25];
 }
+
+/**
+ * @brief    反数k,b求取
+ * @param    {float*} data
+ * @return   {*}
+ * @author   sansi
+ */
+void Get_Count_k_b(const uint32_t *data,float *rec)
+{
+    float k = 0,b = 0;
+    float x1 = *((float *)(data + 1)),x2 = *((float *)data) + *((float *)(data + 1));
+
+    k = 1 / (x2 - x1);
+    b = -1 * (x1 * k);
+    rec[0] = k;
+    rec[1] = b;  
+}
+
+/**
+* @brief    设置DAC值
+ * @param    {uint8_t} att
+ * @return   {*}
+ * @author   sansi
+ */
+void Set_DAC_Value(uint32_t data)
+{
+    p_dev_storage_info->dac_data = data;
+    DAC0_R12DH = DAC_OUT(data);
+}
+
+/**
+* @brief    获取485地址
+ * @return   {*}
+ * @author   sansi
+ */
+uint8_t Get_RS485_addr()
+{
+    uint8_t addr = 0;
+    addr = (gpio_input_bit_get(RS485_ADD_A1_GPIO_PORT,RS485_ADD_A1_PIN) << 1) | gpio_input_bit_get(RS485_ADD_A0_GPIO_PORT,RS485_ADD_A0_PIN);
+    p_device->rs485_addr = addr;
+    return addr;
+}
+
+
+

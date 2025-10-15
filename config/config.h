@@ -2,8 +2,8 @@
  * @Author       : sansi
  * @Date         : 2021-09-27 15:08:46
  * @LastEditors  : sansi
- * @LastEditTime : 2023-09-07 09:25:04
- * @FilePath     : \bp130\config\config.h
+ * @LastEditTime : 2025-07-25 16:33:21
+ * @FilePath     : \BP255\config\config.h
  * @brief        :  
  */
 #ifndef __CONFIG_H
@@ -38,12 +38,12 @@
 //   <o>ADC1 CH NUM <0-16>
 //   <i> Defines the ADC1 channel num.
 //   <i> Default: 0
-#define ADC1_CH_NUM 6
+#define ADC1_CH_NUM 10
 
 //   <o>ADC2 CH NUM <0-16>
 //   <i> Defines the ADC2 channel num.
 //   <i> Default: 0
-#define ADC2_CH_NUM 0
+#define ADC2_CH_NUM 5
 
 #if ADC2_CH_NUM > 0
 #define USE_CPU_ADC2
@@ -85,6 +85,6 @@
 //最大功率限制
 #define MAX_POWER_LIMIT 560
 
-
+#define DAC_OUT(data) 4096*(data)/3285
 
 #endif

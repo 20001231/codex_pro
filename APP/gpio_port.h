@@ -17,12 +17,12 @@
 enum
 {
     LED_ALARM = 0,
-    LED_PWR_RUN,  //功率指示 or working
     LED_VSWR,
-    LED_FAN_ALARM,
     LED_DC_RUN,
+    LED_TEMP,
     LED_LAST
 };
+
 
 
 

@@ -8,7 +8,7 @@
  */
 #include "adc.h"
 #include "systick.h"
-
+#include "config.h"
 void SS_ADC_MspInit(uint32_t adc_periph);
 
 /* ADC0 init function */
@@ -17,6 +17,8 @@ void MX_ADC1_Init(void)
 
     /* enable GPIOA clock */
     rcu_periph_clock_enable(RCU_GPIOA);
+    rcu_periph_clock_enable(RCU_GPIOB);
+    rcu_periph_clock_enable(RCU_GPIOC);
     /* enable ADC clock */
     rcu_periph_clock_enable(RCU_ADC0);
     /* config ADC clock */
@@ -24,7 +26,10 @@ void MX_ADC1_Init(void)
 
     /* config the GPIO as analog mode */
     // gpio_init(GPIOA, GPIO_MODE_AIN, GPIO_OSPEED_MAX, (uint32_t)(0xfc));
-    gpio_init(GPIOA, GPIO_MODE_AIN, GPIO_OSPEED_MAX, GPIO_PIN_1|GPIO_PIN_2|GPIO_PIN_3|GPIO_PIN_4|GPIO_PIN_5|GPIO_PIN_6);
+    gpio_init(GPIOA, GPIO_MODE_AIN, GPIO_OSPEED_MAX, GPIO_PIN_2|GPIO_PIN_3|GPIO_PIN_5|GPIO_PIN_6|GPIO_PIN_7);
+    gpio_init(GPIOB, GPIO_MODE_AIN, GPIO_OSPEED_MAX, GPIO_PIN_0|GPIO_PIN_1);
+    gpio_init(GPIOC, GPIO_MODE_AIN, GPIO_OSPEED_MAX, GPIO_PIN_0|GPIO_PIN_4|GPIO_PIN_5);  
+
     /* ADC mode config */
     adc_mode_config(ADC_MODE_FREE);
     /* ADC continuous function enable */
@@ -35,16 +40,21 @@ void MX_ADC1_Init(void)
     adc_data_alignment_config(ADC0, ADC_DATAALIGN_RIGHT);
 
     /* ADC channel length config */
-    adc_channel_length_config(ADC0, ADC_REGULAR_CHANNEL, 6);
+    adc_channel_length_config(ADC0, ADC_REGULAR_CHANNEL, 10);
 
     /* ADC regular channel config */
-    adc_regular_channel_config(ADC0, 0, ADC_CHANNEL_1, ADC_SAMPLETIME_71POINT5);
-    adc_regular_channel_config(ADC0, 1, ADC_CHANNEL_2, ADC_SAMPLETIME_71POINT5);
-    adc_regular_channel_config(ADC0, 2, ADC_CHANNEL_3, ADC_SAMPLETIME_71POINT5);
-    adc_regular_channel_config(ADC0, 3, ADC_CHANNEL_4, ADC_SAMPLETIME_71POINT5);
-    adc_regular_channel_config(ADC0, 4, ADC_CHANNEL_5, ADC_SAMPLETIME_71POINT5);
-    adc_regular_channel_config(ADC0, 5, ADC_CHANNEL_6, ADC_SAMPLETIME_71POINT5);
-
+    
+    adc_regular_channel_config(ADC0, 0, ADC_CHANNEL_2, ADC_SAMPLETIME_71POINT5);
+    adc_regular_channel_config(ADC0, 1, ADC_CHANNEL_3, ADC_SAMPLETIME_71POINT5);
+    adc_regular_channel_config(ADC0, 2, ADC_CHANNEL_5, ADC_SAMPLETIME_71POINT5);
+    adc_regular_channel_config(ADC0, 3, ADC_CHANNEL_6, ADC_SAMPLETIME_71POINT5);
+    adc_regular_channel_config(ADC0, 4, ADC_CHANNEL_7, ADC_SAMPLETIME_71POINT5);
+    adc_regular_channel_config(ADC0, 5, ADC_CHANNEL_8, ADC_SAMPLETIME_71POINT5);
+    adc_regular_channel_config(ADC0, 6, ADC_CHANNEL_9, ADC_SAMPLETIME_71POINT5);
+    adc_regular_channel_config(ADC0, 7, ADC_CHANNEL_10, ADC_SAMPLETIME_71POINT5);
+    adc_regular_channel_config(ADC0, 8, ADC_CHANNEL_14, ADC_SAMPLETIME_71POINT5);
+    adc_regular_channel_config(ADC0, 9, ADC_CHANNEL_15, ADC_SAMPLETIME_71POINT5);
+    
     /* ADC trigger config */
     adc_external_trigger_source_config(ADC0, ADC_REGULAR_CHANNEL, ADC0_1_2_EXTTRIG_REGULAR_NONE);
     adc_external_trigger_config(ADC0, ADC_REGULAR_CHANNEL, ENABLE);
@@ -73,6 +83,8 @@ void MX_ADC3_Init(void)
     SS_ADC_MspInit(ADC2);
 
     /* enable GPIOA clock */
+    rcu_periph_clock_enable(RCU_GPIOC);
+    
     rcu_periph_clock_enable(RCU_GPIOA);
     /* enable ADC clock */
     rcu_periph_clock_enable(RCU_ADC2);
@@ -81,8 +93,9 @@ void MX_ADC3_Init(void)
     rcu_adc_clock_config(RCU_CKADC_CKAPB2_DIV4);
 
     /* config the GPIO as analog mode */
-    gpio_init(GPIOA, GPIO_MODE_AIN, GPIO_OSPEED_MAX, 0x03);
-    gpio_init(GPIOC, GPIO_MODE_AIN, GPIO_OSPEED_MAX, GPIO_PIN_2);
+    gpio_init(GPIOA, GPIO_MODE_AIN, GPIO_OSPEED_MAX, GPIO_PIN_0|GPIO_PIN_1);
+    
+    gpio_init(GPIOC, GPIO_MODE_AIN, GPIO_OSPEED_MAX,GPIO_PIN_1|GPIO_PIN_2|GPIO_PIN_3);
 
     adc_special_function_config(ADC2, ADC_CONTINUOUS_MODE, ENABLE);
     adc_special_function_config(ADC2, ADC_SCAN_MODE, ENABLE);
@@ -92,7 +105,7 @@ void MX_ADC3_Init(void)
     adc_external_trigger_source_config(ADC2, ADC_REGULAR_CHANNEL, ADC0_1_2_EXTTRIG_REGULAR_NONE);
     adc_external_trigger_config(ADC2, ADC_REGULAR_CHANNEL, ENABLE);
 
-    adc_oversample_mode_config(ADC2, ADC_OVERSAMPLING_ALL_CONVERT, ADC_OVERSAMPLING_SHIFT_6B, ADC_OVERSAMPLING_RATIO_MUL64);
+    adc_oversample_mode_config(ADC2, ADC_OVERSAMPLING_ALL_CONVERT, ADC_OVERSAMPLING_SHIFT_5B, ADC_OVERSAMPLING_RATIO_MUL32);
     adc_oversample_mode_enable(ADC2);
 
    
@@ -100,15 +113,18 @@ void MX_ADC3_Init(void)
     adc_data_alignment_config(ADC2, ADC_DATAALIGN_RIGHT);
 
     /* ADC channel length config */
-    adc_channel_length_config(ADC2, ADC_REGULAR_CHANNEL, 4);
+    adc_channel_length_config(ADC2, ADC_REGULAR_CHANNEL, 5);
 
 
     /* ADC regular channel config */
-    adc_regular_channel_config(ADC2, 0, ADC_CHANNEL_12, ADC_SAMPLETIME_71POINT5);
-    adc_regular_channel_config(ADC2, 1, ADC_CHANNEL_0, ADC_SAMPLETIME_71POINT5);
-    adc_regular_channel_config(ADC2, 2, ADC_CHANNEL_1, ADC_SAMPLETIME_71POINT5);
-    adc_regular_channel_config(ADC2, 3, ADC_CHANNEL_2, ADC_SAMPLETIME_71POINT5);
-
+    adc_regular_channel_config(ADC2, 0, ADC_CHANNEL_0, ADC_SAMPLETIME_71POINT5);
+    adc_regular_channel_config(ADC2, 1, ADC_CHANNEL_1, ADC_SAMPLETIME_71POINT5);
+    adc_regular_channel_config(ADC2, 2, ADC_CHANNEL_11, ADC_SAMPLETIME_71POINT5);
+    adc_regular_channel_config(ADC2, 3, ADC_CHANNEL_12, ADC_SAMPLETIME_71POINT5);
+    adc_regular_channel_config(ADC2, 4, ADC_CHANNEL_13, ADC_SAMPLETIME_71POINT5);
+    
+    
+    
     /* ADC trigger config */
     adc_external_trigger_config(ADC2, ADC_REGULAR_CHANNEL, ENABLE);
 
@@ -126,6 +142,7 @@ void MX_ADC3_Init(void)
     adc_dma_mode_enable(ADC2);
 
     adc_software_trigger_enable(ADC2, ADC_REGULAR_CHANNEL);
+    SS_ADC_MspInit(ADC2);
 
 }
 
@@ -167,8 +184,39 @@ void SS_ADC_MspInit(uint32_t adc_periph)
 
         nvic_irq_enable(DMA0_Channel0_IRQn, 9, 0);
     }
-    else if (adc_periph == ADC1)
+    else if (adc_periph == ADC2)
     {
+        #if defined USE_CPU_ADC2
+    
+      /* enable DMA0 clock */
+        rcu_periph_clock_enable(RCU_DMA1);
+        /* ADC_DMA_channel configuration */
+        dma_parameter_struct dma_data_parameter;
+
+        /* ADC DMA_channel configuration */
+        dma_deinit(DMA1, DMA_CH4);
+
+        /* initialize DMA single data mode */
+        dma_data_parameter.periph_addr = (uint32_t)(&ADC_RDATA(ADC2));
+        dma_data_parameter.periph_inc = DMA_PERIPH_INCREASE_DISABLE;
+        dma_data_parameter.memory_addr = (uint32_t)tadc2.buffer;
+        dma_data_parameter.memory_inc = DMA_MEMORY_INCREASE_ENABLE;
+        dma_data_parameter.periph_width = DMA_PERIPHERAL_WIDTH_16BIT;
+        dma_data_parameter.memory_width = DMA_MEMORY_WIDTH_16BIT;
+        dma_data_parameter.direction = DMA_PERIPHERAL_TO_MEMORY;
+        dma_data_parameter.number = tadc2.size;
+        dma_data_parameter.priority = DMA_PRIORITY_HIGH;
+        dma_init(DMA1, DMA_CH4, &dma_data_parameter);
+
+        dma_circulation_enable(DMA1, DMA_CH4);
+
+        /* enable DMA channel */
+        dma_channel_enable(DMA1, DMA_CH4);
+
+        dma_interrupt_enable(DMA1, DMA_CH4, DMA_INT_FTF);
+
+        nvic_irq_enable(DMA1_Channel3_Channel4_IRQn, 10, 0);
+        #endif
     }
 
 }

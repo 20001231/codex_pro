@@ -14,16 +14,17 @@
  * @brief 告警引脚映射
  *        必须和功放枚举定义对应，如需修改，以功放枚举定义为准
  */
-const uint32_t abnormal_gpio[AMP_LAST][3] = {
-//    {(uint32_t)ALARM_DR_GPIO_Port, ALARM_DR_Pin}, //
-    {(uint32_t)i_alarm_pa1_GPIO_Port, i_alarm_pa1_Pin},     //
-    {(uint32_t)i_alarm_pa2_GPIO_Port, i_alarm_pa2_Pin},     //
-    {(uint32_t)i_alarm_pa3_GPIO_Port, i_alarm_pa3_Pin},     //
-//    {(uint32_t)i_alarm_pa4_GPIO_Port, i_alarm_pa4_Pin},     //
-//    {(uint32_t)i_alarm_pa5_GPIO_Port, i_alarm_pa5_Pin},     //
-//    {(uint32_t)i_alarm_pa6_GPIO_Port, i_alarm_pa6_Pin},     //
-//    {(uint32_t)i_alarm_pa7_GPIO_Port, i_alarm_pa7_Pin},     //
-//    {(uint32_t)i_alarm_pa8_GPIO_Port, i_alarm_pa8_Pin},     //
+const uint32_t abnormal_gpio[AMP_LAST][2] = {
+    {(uint32_t)VPROTEC_GPIO_PORT, VPROTEC_PIN},     //
+    {(uint32_t)VPROTEC0_GPIO_PORT, VPROTEC0_PIN},     //
+    {(uint32_t)VPROTEC1_GPIO_PORT, VPROTEC1_PIN},     //
+    {(uint32_t)VPROTEC2_GPIO_PORT, VPROTEC2_PIN},     //
+    {(uint32_t)VPROTEC3_GPIO_PORT, VPROTEC3_PIN},     //
+    {(uint32_t)SOVER_WIDTH_GPIO_PORT, SOVER_WIDTH_PIN}, //
+    {(uint32_t)OVER_WIDTH_GPIO_PORT, OVER_WIDTH_PIN},     //
+    {(uint32_t)SOVER_DUTY_GPIO_PORT, SOVER_DUTY_PIN},     //
+    {(uint32_t)OVER_DUTY_GPIO_PORT, OVER_DUTY_PIN},     //
+//    {(uint32_t)POWER_ERR_GPIO_PORT, POWER_ERR_PIN},     //
 
 };
 
@@ -32,10 +33,9 @@ const uint32_t abnormal_gpio[AMP_LAST][3] = {
  * 
  */
 const uint32_t gpio[LED_LAST][2] = {
-    // {(uint32_t)ALARM_LED_GPIO_Port, ALARM_LED_Pin},
-    // {(uint32_t)WORKING_LED_GPIO_Port, WORKING_LED_Pin},
-    // {(uint32_t)VSWR_LED_GPIO_Port, VSWR_LED_Pin},
-    // {(uint32_t)DC_RUN_LED_GPIO_Port, DC_RUN_LED_Pin},//原理图 FAN_ALARM_LED 和 DC_RUN_LED 画反
-    // {(uint32_t)FAN_ALARM_LED_GPIO_Port, FAN_ALARM_LED_Pin},
+    {(uint32_t)ALARM_LED_GPIO_Port, ALARM_LED_Pin},
+    {(uint32_t)VSWR_LED_GPIO_Port, VSWR_LED_Pin},
+    {(uint32_t)DC_RUN_LED_GPIO_Port, DC_RUN_LED_Pin},
+    {(uint32_t)TEMP_LED_GPIO_Port, TEMP_LED_Pin},
 
 };

@@ -47,7 +47,7 @@ static void fan_ctrl(uint16_t cnt);
 static void gui_ctrl(uint16_t cnt);
 static void power_ctrl_StateMachine();
 static void power_off();
-
+static void power_on();
 osTimerId_t pc_delay_timer_id = NULL;
 
 static uint64_t times = 0;
@@ -76,9 +76,14 @@ void KeyLedThread(void const *argument)
 
 
     device_init(p_device, &dev_interface);
+//    CPLD_RST(SS_ENABLE);
 
-//    power_off();
-
+    #ifdef BP255
+//        dc_pwr_en_gpio(SS_ENABLE);
+//        set_amp_en_gpio(SS_ENABLE);
+        power_on();
+    #endif
+    
     int32_t xResult = osThreadFlagsWait(MSG_DETECT_MODULE_NUM, osFlagsWaitAny, 1001u);
 
     if (xResult < 0)
@@ -103,13 +108,13 @@ void KeyLedThread(void const *argument)
     //HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_2);
 
     //运行指示灯
-    set_led_gpio(LED_PWR_RUN, SS_DISABLE); 
+    set_led_gpio(LED_DC_RUN, SS_DISABLE); 
 
     //extern osThreadId_t SlaveThread_id;
 
     //osThreadFlagsSet(SlaveThread_id,MSG_CTRL_THREAD_RUN);
 
-
+    
     for (;;)
     {
         times++;
@@ -119,7 +124,6 @@ void KeyLedThread(void const *argument)
         if (times % run_led_flash == 0) // LED闪烁
         {
             TRIGGER_RUN_LED;
-            
         }
 
         if (times > 1500 / 10) // 1.5s之后
@@ -133,7 +137,10 @@ void KeyLedThread(void const *argument)
         // gui_ctrl(50);// 0.5s 更新一次屏幕参数
         fan_ctrl(500);// pwm调速，5s一次
         
+        #ifdef BP259
         power_ctrl_StateMachine();
+        #endif
+        
 
     }
 }
@@ -183,12 +190,25 @@ static void fan_ctrl(uint16_t cnt)
 
 static void power_on()
 {
+        
     // 开电源使能
     dc_pwr_en_gpio(SS_ENABLE);
+    osDelay(1000);
+    set_amp_en_gpio(SS_ENABLE);
+    if(p_device->sys_ctrl_reg.bits.CPLD_EN_STATE)
+      CPLD_RST(SS_ENABLE);
+    else
+      CPLD_RST(SS_DISABLE);
+
+//    CPLD_RST(SS_ENABLE);
     // 设置ATT为阈衰值
     set_att(ATT_PRESET);
     // 开启串口通信
-    usart_enable(COM_UART.usart_periph);
+    #ifdef BP259
+        usart_enable(COM_UART.usart_periph);
+    #endif
+    
+    set_led_gpio(LED_DC_RUN, SS_ENABLE);
     p_device->dev_param->sr.bits.DC_42_EN_ = 1;
     run_led_flash = 10;
 
@@ -197,18 +217,20 @@ static void power_on()
 static void power_off()
 {
     // 关功放使能
-    set_amp_en_gpio(SS_DISABLE);
+//    set_amp_en_gpio(SS_DISABLE);
     // 关电源使能
     dc_pwr_en_gpio(SS_DISABLE);
-    
-    //set_led_gpio(LED_PWR_RUN, SS_DISABLE);
+    CPLD_RST(SS_DISABLE);
+    set_led_gpio(LED_DC_RUN, SS_DISABLE);
     // 如果有错误，则复位
     if (p_device->dev_param->sr.bits.PROTECTED)
     {
         soft_reset_mcu();
     }
     // 禁止串口通信
-    usart_disable(COM_UART.usart_periph);
+    #ifdef BP259
+        usart_disable(COM_UART.usart_periph);
+    #endif
     p_device->dev_param->sr.bits.DC_42_EN_ = 0;
     run_led_flash = 50;
 
@@ -260,7 +282,7 @@ static void power_ctrl_StateMachine()
     //开启电源使能
     case PC_DC_POWER_ON_S:
         power_on();
-        osTimerStart(pc_delay_timer_id, 2000U);
+        osTimerStart(pc_delay_timer_id, 1000U);
         current_status = PC_POWER_ON_TMO_S;
         break;
     //延时
@@ -268,7 +290,10 @@ static void power_ctrl_StateMachine()
         break;
     //开功放使能
     case PC_AMP_EN_S:
-        set_amp_en_gpio(SS_ENABLE);
+        if(p_device->sys_ctrl_reg.bits.INIT_EN_STATE)
+            set_amp_en_gpio(SS_ENABLE);
+        else
+            set_amp_en_gpio(SS_DISABLE);
         current_status = PC_DEV_ON_S;
         break;
     //开机状态
@@ -278,7 +303,7 @@ static void power_ctrl_StateMachine()
     //关
     case PC_DCEN_OFF_S:
         power_off();
-        osTimerStart(pc_delay_timer_id, 3000U);
+        osTimerStart(pc_delay_timer_id, 2000U);
         current_status = PC_POWER_OFF_S;
         break;
     //关机锁死
@@ -340,7 +365,17 @@ static void amp_protect(void)
 
         //保护标志
         p_device->dev_param->sr.bits.PROTECTED = 1;
-
+        if (a_reg->bits.OVR_TEMP)
+        {
+            set_led_gpio(LED_TEMP,SS_ENABLE);
+        }
+        
+        if (a_reg->bits.OVR_VSWR)
+        {
+            set_led_gpio(LED_VSWR, SS_ENABLE);
+        }
+        
+        set_led_gpio(LED_ALARM, SS_ENABLE);
         log_e("amp start protect.");
     }
 }
@@ -376,16 +411,11 @@ static void soft_other_cb(void *arg)
 
     if (btn->id == PWR_CTR) //功率指示
     {
-        if (btn->event == FLEX_BTN_PRESS_SHORT_START)
+        if (btn->event == FLEX_BTN_PRESS_LONG_HOLD)
         {
-           // set_led_gpio(LED_PWR_RUN, SS_ENABLE);
-        }
-        else if (btn->event == FLEX_BTN_PRESS_SHORT_UP ||
-                 btn->event == FLEX_BTN_PRESS_LONG_HOLD_UP ||
-                 btn->event == FLEX_BTN_PRESS_LONG_UP)
-        {
-            //set_led_gpio(LED_PWR_RUN, SS_DISABLE);
-        }
+            log_w("%s 异常", enum_btn_id_string[btn->id]);
+            set_status_reg(btn->id, 1);
+        } 
     }
     else
     {
@@ -401,13 +431,33 @@ static void soft_other_cb(void *arg)
         }
     }
 }
+/**
+ * @brief    关闭功放保护
+ * @return   {*}
+ * @author   sansi
+ */
+void amp_unprotect(void)
+{
+        p_device->dev_param->sr.bits.PROTECTED = 0;
+        dc_pwr_en_gpio(SS_ENABLE);
+        osDelay(1000);
+        set_amp_en_gpio(SS_ENABLE);
+        //拉高保护信号
+        amp_protect_gpio(SS_DISABLE);
+
+        
+}
 
 static void ovr_temp_soft_cb(void *arg)
 {
     flex_button_t *btn = (flex_button_t *)arg;
     log_v("id: [%s]  event: [%-18s]",
           enum_btn_id_string[btn->id], enum_event_string[btn->event]);
-
+    amp_module_t *p_one_module = p_device->modules + AMP_1;
+    amp_module_t *p_module = p_device->modules;
+    amp_module_t *p_two_module = p_device->modules + AMP_2;
+    amp_module_t *p_three_module = p_device->modules + AMP_3;
+    amp_module_t *p_four_module = p_device->modules + AMP_4;
     if (btn->event == FLEX_BTN_PRESS_LONG_HOLD)
     {
         set_status_reg(btn->id, 1);
@@ -415,11 +465,21 @@ static void ovr_temp_soft_cb(void *arg)
     }
     else if (btn->event == FLEX_BTN_PRESS_LONG_HOLD_UP)
     {
-        if (p_device->dev_param->clear_reg.bits.OVR_TEMP)
+        if(p_device->all_module_info.sr.bits.OVR_TEMP)
         {
-            set_status_reg(btn->id, 0);
-            log_d("%s 解除过温保护", enum_btn_id_string[btn->id]);
+          amp_unprotect();
+          p_module->sr.word = 0;
+          p_one_module->sr.word = 0;
+          p_two_module->sr.word = 0;
+          p_three_module->sr.word = 0;
+          p_four_module->sr.word = 0;
+          p_device->all_module_info.sr.word = 0;
         }
+//        if (p_device->dev_param->clear_reg.bits.OVR_TEMP)
+//        {
+//            set_status_reg(btn->id, 0);
+//            log_d("%s 解除过温保护", enum_btn_id_string[btn->id]);
+//        }
     }
 }
 
@@ -478,7 +538,7 @@ uint8_t ex_switch_read(void *arg)
     switch (btn_id)
     {
     case IN_POWER_ON:
-        value = gpio_input_bit_get(GPIOB, GPIO_PIN_14);
+        value = gpio_input_bit_get(DC_SWITCH_IN_GPIO_Port, DC_SWITCH_IN_Pin);
         break;
     
     default:
@@ -525,7 +585,7 @@ static void user_button_init(void)
             REG_CALLBACK(soft_current_read, soft_current_cb);
         }
 
-        if ((ABNORMAL_DR <= i) && (i <= ABNORMAL_DR + 3)) //硬件信号检测
+        if ((ABNORMAL_DR <= i) && (i <= ABNORMAL_DR + 8)) //硬件信号检测
         {
             REG_CALLBACK(hardware_read, hardware_cb);
         }

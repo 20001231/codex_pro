@@ -22,6 +22,7 @@ typedef enum
 
 // enum , enum value , string
 #define LIST_OF_RX_CMD                       \
+  X(CMD_PROTOCOL_VER, = 0x00, "软件协议版本") \
   X(SHAKE_HANDS, = 0x01, "握手查询")         \
   X(READ_AMP_INFO, , "查询功放信息")         \
   X(READ_AMP_STATUS, , "查询功放状态")       \
@@ -30,12 +31,15 @@ typedef enum
   X(READ_AMP_PIN, , "查询PIN")               \
   X(SET_ATT, = 0x10, "设置增益")             \
   X(RST_DEV, , "复位设备")                   \
+  X(DISABLE_PROTECT, , "禁止保护")            \
   X(SET_AMP_EN, = 0x20, "功放使能")          \
   X(FAN_CTRL, , "风扇控制")                  \
   X(OVER_VSWR_SW, , "过驻波开关")            \
+  X(HARDWARE_ALC, = 0x24, "硬件ALC设置DAC")   \
   X(SET_ALC_VALUE, = 0x40, "设置ALC功率")    \
   X(SAVE_2_FLASH, = 0x50, "存Flash")         \
   X(SET_CONF_INFO, , "配置信息")             \
+  X(SET_ALC_INFO, , "PID配置信息")            \
   X(READ_ADC_VOLT, = 0x60, "ADC电压")        \
   X(READ_IN_VERSION, , "内部版本号")         \
   X(RESERVED, , "预留命令")
@@ -53,7 +57,8 @@ typedef struct _bp_parser_frame_t
   uint16_t head;
   uint8_t frame_len;
   uint8_t ctrl_code;
-  uint8_t data[32];
+  uint8_t adr;
+  uint8_t data[36];
   uint16_t check;
   uint16_t tail;
     //以下是额外信息，不在协议中，仅用于辅助解析数据

@@ -45,6 +45,7 @@ void MsgProThread(void const *argument)
             if (xResult & MSG_COM)
             {
                 // SCB_InvalidateDCache_by_Addr((uint32_t *)(uint32_t *)COM_UART.pRxBuffPtr, USART_RXSIZE);
+//                Get_RS485_addr();
                 uint16_t RxSize = usart_get_dma_receive_cnt(&COM_UART);
                 p_bp_paeser->interface->read((const uint8_t *)COM_UART.pRxBuffPtr, RxSize);
                 SS_UARTEx_ReceiveToIdle_DMA(&COM_UART);

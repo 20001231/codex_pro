@@ -169,8 +169,9 @@ void DMA1_Channel3_4_IRQHandler(void)
 {
     if (dma_interrupt_flag_get(DMA1, DMA_CH4, DMA_INT_FLAG_FTF))
     {
-        dma_interrupt_flag_clear(DMA1, DMA_CH4, DMA_INT_FLAG_G);
-        HAL_TIM_ConvCpltCallback(TIMER4);
+        dma_interrupt_flag_clear(DMA1, DMA_CH4, DMA_INT_FLAG_FTF);//DMA_INT_FLAG_G
+        HAL_ADC_ConvCpltCallback(ADC2);
+//        HAL_TIM_ConvCpltCallback(TIMER4);
     }
 }
 

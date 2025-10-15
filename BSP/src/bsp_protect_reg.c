@@ -37,8 +37,16 @@ static uint8_t analog_2_logic(uint8_t amp_id, uint8_t type)
     switch (type)
     {
     case TYPE_TEMP:
-        cmp_val = p_one_modele->temp_10X;
-        th_val = threshold.temp_10x ;
+        if(p_all_module->sr.bits.OVR_TEMP)
+        {
+          cmp_val = p_one_modele->temp_10X;
+          th_val = 750;
+        }
+        else
+        {
+          cmp_val = p_one_modele->temp_10X;
+          th_val = threshold.temp_10x ;
+        }
         break;  
 
     case TYPE_CURR:
@@ -56,10 +64,10 @@ static uint8_t analog_2_logic(uint8_t amp_id, uint8_t type)
         break;
 
     case TYPE_VSWR:
-        if(p_dev_storage_info->vswr_sw)
-            cmp_val = p_one_modele->vswr*10;
-        else
-            cmp_val = 0;
+//        if(p_dev_storage_info->vswr_sw)
+            cmp_val = p_all_module->vswr*10;
+//        else
+//            cmp_val = 0;
         th_val = threshold.vswr_10x;
         break;
 
@@ -100,7 +108,7 @@ static uint8_t current_diff_read(uint8_t amp_id)
  */
 static uint8_t read_abnormal_gpio(uint8_t amp_id)
 {
-    extern const uint32_t abnormal_gpio[AMP_LAST][3];
+    extern const uint32_t abnormal_gpio[AMP_LAST][2];
 
     uint8_t value = 0;
 
@@ -138,6 +146,7 @@ uint8_t hardware_read(void *arg)
             value = read_abnormal_gpio(amp_id);
         }
     }
+    
     return value;
 }
 
@@ -161,9 +170,12 @@ uint8_t soft_other_read(void *arg)
         break;
 
     case PWR_CTR://功率指示
-        cmp_val = p_device->all_module_info.forward_dBm*10;
-        th_val = threshold.pwr_ctr_10x;
-        break;
+//        cmp_val = p_device->all_module_info.forward_dBm*10;
+//        th_val = 0;
+    value=gpio_input_bit_get(POWER_ERR_GPIO_PORT, POWER_ERR_PIN);
+        if(value == 1)
+      value = 1;
+        return value;
     case ERR_M_PWR:
     {
         if((p_device->pin_dBm >= -8.0f) && (p_device->dev_param->curr_all >= 3.0f))
@@ -207,10 +219,10 @@ uint8_t soft_vswr_read(void *arg)
     uint8_t value = 0;
     uint8_t btn_id = ((flex_button_t *)arg)->id;
 
-    if ((OVER_VSWR_DR <= btn_id) && (btn_id <= OVER_VSWR_4))
+    if ((OVER_VSWR_DR <= btn_id) && (btn_id <= OVER_VSWR_1))
     {
         uint8_t amp_id = btn_id - OVER_VSWR_DR;
-        if (amp_id == AMP_1)
+        if (amp_id == AMP_DR)
         {
             value = analog_2_logic(amp_id, TYPE_VSWR);
         }
@@ -223,7 +235,7 @@ uint8_t soft_temp_read(void *arg)
     uint8_t value = 0;
     uint8_t btn_id = ((flex_button_t *)arg)->id;
 
-    if ((OVER_TEMP_DR <= btn_id) && (btn_id <= OVER_TEMP_8))
+    if ((OVER_TEMP_DR <= btn_id) && (btn_id <= OVER_TEMP_4))
     {
         uint8_t amp_id = btn_id - OVER_TEMP_DR;
         if (amp_id < AMP_LAST)
@@ -239,7 +251,7 @@ uint8_t soft_current_read(void *arg)
     uint8_t value = 0;
     uint8_t btn_id = ((flex_button_t *)arg)->id;
 
-    if ((OVER_CURRENT_DR <= btn_id) && (btn_id <= OVER_CURRENT_8))
+    if ((OVER_CURRENT_DR <= btn_id) && (btn_id <= OVER_CURRENT_4))
     {
         uint8_t amp_id = btn_id - OVER_CURRENT_DR;
         if ((amp_id < AMP_LAST))
@@ -270,12 +282,12 @@ void set_status_reg(uint8_t id, uint8_t value)
     int32_t sl = osKernelLock();
     uint8_t index = -1; //功放索引
 
-    if ((OVER_TEMP_DR <= id) && (id <= OVER_TEMP_8))
+    if ((OVER_TEMP_DR <= id) && (id <= OVER_TEMP_4))
     {
         index = (id - OVER_TEMP_DR);
         SET_AMP_REG(OVR_TEMP)
     }
-    else if ((OVER_CURRENT_DR <= id) && (id <= OVER_CURRENT_8))
+    else if ((OVER_CURRENT_DR <= id) && (id <= OVER_CURRENT_4))
     {
         index = (id - OVER_CURRENT_DR);
         SET_AMP_REG(OVR_CURR)
@@ -283,7 +295,24 @@ void set_status_reg(uint8_t id, uint8_t value)
     else if ((ABNORMAL_DR <= id) && (id <= ABNORMAL_8))
     {
         index = (id - ABNORMAL_DR);
-        SET_AMP_REG(ERR_HARD)
+        switch (index)
+        {
+            case 0: //硬件
+            case 1: //硬件
+            case 2: //硬件
+            case 3: //硬件
+            case 4: //硬件
+                SET_AMP_REG(ERR_HARD);
+                break;
+            case 5:
+            case 6:
+                p_device->all_module_info.sr.bits.OVER_WIDTH = 1;
+                break;
+            case 7:
+            case 8:
+                p_device->all_module_info.sr.bits.OVR_DUTY = 1;
+                break;
+        }
     }
     else if ((OVER_VSWR_DR <= id) && (id <= OVER_VSWR_1))
     {
@@ -308,6 +337,8 @@ void set_status_reg(uint8_t id, uint8_t value)
         case FAN_ALARM:
             p_device->other_alarm_reg.bits.ERR_FAN = value;
             break;
+        case PWR_CTR:
+            p_device->all_module_info.sr.bits.ERR_HARD = value;
         default:
             break;
         }

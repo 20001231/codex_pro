@@ -44,5 +44,7 @@ __STATIC_FORCEINLINE uint8_t get_dev_protect_status(void)
 }
 
 void set_att(uint16_t att_0_25);
-
+void CPLD_RST(uint8_t en);
+void Get_Count_k_b(const uint32_t *data,float *rec);
+uint8_t Get_RS485_addr();
 #endif

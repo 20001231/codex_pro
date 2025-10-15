@@ -28,7 +28,7 @@ void MX_DAC_Init(void)
     dac_wave_mode_config(DAC0, DAC_WAVE_DISABLE);
     dac_output_buffer_enable(DAC0);
 
-    dac_data_set(DAC0, DAC_ALIGN_12B_L, 0);
+    dac_data_set(DAC0, DAC_ALIGN_12B_R, 0);//DAC_ALIGN_12B_L
 
     dac_enable(DAC0);
 }

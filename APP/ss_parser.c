@@ -146,7 +146,7 @@ static int16_t parse_one_frame()
     uint8_t frame_len = 0;
 
     uint8_t left_len = lwrb_get_full(&buff); // buff剩余数据长度
-
+    uint8_t address = Get_RS485_addr();
     if (left_len < (2 + 1 + 2 + 2)) //尚未收到校验位，无法判定是否合法,目前按照无数据长度处理，实际情况应该依据命令类型处理
     {
         return 0; //当做不完整包
@@ -154,20 +154,22 @@ static int16_t parse_one_frame()
 
     lwrb_peek(&buff, 2, &frame_len, 1);
 
-    if (frame_len < 8 || frame_len > (32 + 8))
+    if (frame_len < 8 || frame_len > (72 + 9))
     {
         return -1; // len有误，要么是假head，要么报文出错
     }
 
     s_frame.data_len = frame_len - 8 ; //控制码算在数据帧里面，减去
 
-    lwrb_peek(&buff, 0, &s_frame, 4);                          // HEAD + LEN + ADDR + ADDR + CMD
-    lwrb_peek(&buff, 4, &s_frame.data, s_frame.data_len);      //数据帧
+    lwrb_peek(&buff, 0, &s_frame, 5);                          // HEAD + LEN + ADDR + ADDR + CMD
+    lwrb_peek(&buff, 5, &s_frame.data, s_frame.data_len);      //数据帧
     lwrb_peek(&buff, 4 + s_frame.data_len, &s_frame.check, 2); //忽略帧尾
 
     uint16_t sum_16 = check_sum_16(&s_frame.frame_len, frame_len - 6); //一个字节
 
-    if (sum_16 != s_frame.check)
+    if(address != s_frame.adr)
+        return -1;
+    if (sum_16 != s_frame.check && frame_len != 75)
     {
         return -1;
     }
