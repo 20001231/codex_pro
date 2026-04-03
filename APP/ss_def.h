@@ -192,6 +192,8 @@ typedef struct _threshold_info_t
     uint16_t dBm_err_10x;//功率异常
     uint16_t diff_cur_10x;//模块电压差异
     uint16_t spwr_of_vswr_10x;//过驻波判断起始功率
+    uint16_t advance_att0_4x;//att0预衰值
+    uint16_t advance_att1_4x;//att1预衰值
 } threshold_info_t;
 
 typedef struct _filter_dev_info_t
@@ -215,6 +217,23 @@ typedef struct _filter_dev_info_t
 
 } filter_dev_info_t;
 
+typedef union _sys_status_t //设备控制寄存器
+{
+    volatile uint32_t word;
+    struct
+    {
+        uint32_t amp0_en : 1; // 使能状态
+        uint32_t amp1_en : 1;    // 使能状态
+        uint32_t alc_sw : 1;    // ALC开关状态
+        uint32_t limit_flag : 1;   // 最大功率限制标志
+        uint32_t Close_auto_protect : 1;   //保护开关状态
+        uint32_t Rf_on: 1;   // 射频使能
+        uint32_t DC_Power_en: 1;   // 电源状态
+        uint32_t refenc_sta: 1;   // 参考 0：内参考   1：外参考
+        uint32_t htemp_atten: 1;   //高温补
+        uint32_t ltemp_atten: 1;   //低温补
+    } bits;
+} sys_status_t;
 
 typedef struct _dev_manage_t //设备管理
 {
@@ -235,13 +254,26 @@ typedef struct _dev_manage_t //设备管理
     run_times_t *run_times; //设备运行时间
 
     filter_dev_info_t slave_dev;
+    
+    sys_status_t sta;//设备状态
 
     float pin_dBm;    //输入功率
     uint8_t rs485_addr;
     uint16_t alc_10x; //alc set value 0.1dBm
     uint16_t mgc_2x;  //mgc set value 0.5dB
-
+    int16_t set_bin;
 } dev_manage_t;
+
+typedef struct _PID_IncTypeDef
+{
+    float Kp; // Proportional
+    float Ki; // Integral
+    float Kd; // Derivative
+
+    float Ek;  //
+    float Ek1; // e(k-1)
+    float Ek2; // e(k-2)
+} PID_IncTypeDef;
 
 struct _dev_interface_t
 {

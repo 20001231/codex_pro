@@ -295,3 +295,25 @@ uint8_t flex_button_scan(void)
     flex_button_read();
     return flex_button_process();
 }
+
+/**
+ * flex_event_null
+ * 
+ * @brief 清除按键事件
+ * 
+ * @param void
+ * @return Activated button count
+*/
+uint8_t flex_event_null(void)
+{
+    uint8_t i;
+    uint8_t active_btn_cnt = 0;
+    flex_button_t *target;
+
+    for (target = btn_head, i = button_cnt - 1; target != NULL; target = target->next, i--)
+    {
+
+          target->event = FLEX_BTN_PRESS_NONE;
+    }
+    return 0;
+}

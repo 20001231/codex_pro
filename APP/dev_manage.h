@@ -47,4 +47,9 @@ void set_att(uint16_t att_0_25);
 void CPLD_RST(uint8_t en);
 void Get_Count_k_b(const uint32_t *data,float *rec);
 uint8_t Get_RS485_addr();
+void Dac_output(uint8_t chal, int dac);
+float Set_ALC_Value(float data);
+void clear_alarm_flags();
+void Set_Alc_bin(float amp_set);
+void Set_DAC_Value(uint32_t data);
 #endif

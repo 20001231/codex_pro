@@ -17,6 +17,59 @@
 #include "arm_math.h"
 #endif
 
+// 公式类型枚举（可选）
+typedef enum {
+    FUNC_LINEAR = 0,   // 线性
+    FUNC_LOG    = 1,   // 对数
+    FUNC_POW    = 2    // 幂函数
+} FuncType;
+
+//#define FUNCTYPE FUNC_LOG
+// ===================== 线性函数 =====================
+// 正函数：y = k * x + b
+#define LINEAR_POS(x, k, b)          ((k) * (x) + (b))
+
+// 反函数：x = (y - b) / k
+#define LINEAR_INV(y, k, b)         (((y) - (b)) / (k))
+
+// ===================== 对数函数 =====================
+// 正函数：y = k * ln(x) + b
+#define LOG_POS(x, k, b)            ((k) * logf(x) + (b))
+
+// 反函数：x = exp((y - b) / k)
+#define LOG_INV(y, k, b)           (expf(((y) - (b)) / (k)))
+
+// ===================== 幂函数 =====================
+// 正函数：y = k * x^n + b
+#define POW_POS(x, k, n, b)         ((k) * powf(x, n) + (b))
+
+// 反函数：x = ((y - b) / k)^(1/n)
+#define POW_INV(y, k, n, b)         (powf(((y) - (b)) / (k), 1.0f/(n)))
+
+
+// ===================== 三选一正函数宏 =====================
+// x: 输入值
+// k: 斜率/系数
+// n: 幂次（仅幂函数用，线性/对数填0即可）
+// b: 截距
+// type: 公式类型（FUNC_LINEAR / FUNC_LOG / FUNC_POW）
+#define CALC_Y(x, k, n, b, type) \
+    ((type) == FUNC_LINEAR) ? (LINEAR_POS(x, k, b)) : \
+    ((type) == FUNC_LOG)    ? (LOG_POS(x, k, b)  ) : \
+    ((type) == FUNC_POW)    ? (POW_POS(x, k, n, b)) : 0.0f
+
+// ===================== 三选一反函数宏 =====================
+// y: 输入值（原函数输出）
+// k: 斜率/系数
+// n: 幂次（仅幂函数用）
+// b: 截距
+// type: 公式类型
+#define CALC_X(y, k, n, b, type) \
+    ((type) == FUNC_LINEAR) ? (LINEAR_INV(y, k, b) ) : \
+    ((type) == FUNC_LOG)    ? (LOG_INV(y, k, b) ) : \
+    ((type) == FUNC_POW)    ? (POW_INV(y, k, n, b)) : 0.0f
+    
+    
 __STATIC_FORCEINLINE float watt_2_dbm(float watt)
 {
   float dbm;

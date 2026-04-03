@@ -49,8 +49,9 @@ enum
   X(TH_PWR_ERR_OVER, , 60)     \
   X(TH_CUR_DIF_OVER, , 35)     \
   X(TH_VOLT_VOER, , (51.5 * 10)) \
-  X(TH_SPWR_OF_VSWR, , 1000)
-
+  X(TH_SPWR_OF_VSWR, , 1000)    \
+  X(TH_ADVANCE_ATT0, , 0)    \
+  X(TH_ADVANCE_ATT1, , 0)
 enum
 {
 #define X(def, val, th) def val,

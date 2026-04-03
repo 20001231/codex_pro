@@ -18,7 +18,9 @@ threshold_info_t threshold = {
     .pin_10x = 13,               // dBm
     .pwr_ctr_10x = 33,           // dBm 功率指示(运行指示)
     .dBm_err_10x = 6,            //功率异常，与设置差6dBm
-    .diff_cur_10x = 35           //模块间电流差异
+    .diff_cur_10x = 35,          //模块间电流差异
+    .advance_att0_4x = 126,
+    .advance_att1_4x = 126
 };
 
 void init_threshold_info(void)

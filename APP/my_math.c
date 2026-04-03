@@ -14,6 +14,9 @@
 
 #include "..\config\config.h"
 #include "..\BSP\my_define.h"
+#include "includes.h"
+#include "..\APP\dev_manage.h"
+#include "..\APP\rw_flash.h"
 
 int16_t lm26_voltage_2_temp_10x(uint16_t voltage)
 {
@@ -142,8 +145,8 @@ float voltage_2_dBm_kb(const float kb[2], uint16_t mv, float min_dbm, float max_
         return 0;
     }
 
-    dbm = mv * kb[0] + kb[1];
-
+//    dbm = mv * kb[0] + kb[1];
+    dbm = CALC_Y(mv, kb[0], 0, kb[1], FUNCTYPE); 
     if (dbm <= min_dbm)
     {
         dbm = 0;

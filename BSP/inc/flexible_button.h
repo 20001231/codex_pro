@@ -118,7 +118,7 @@ extern "C" {
 int32_t flex_button_register(flex_button_t *button);
 flex_button_event_t flex_button_event_read(flex_button_t* button);
 uint8_t flex_button_scan(void);
-
+uint8_t flex_event_null(void);
 #ifdef __cplusplus
 }
 #endif  

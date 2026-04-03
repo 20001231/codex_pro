@@ -57,6 +57,7 @@ typedef struct _dev_storage_info_t
     uint32_t sys_ctrl_reg; //控制寄存器
 
     uint32_t reserved0[41];
+    float att_2_adc[2];//衰减转换电压值
     uint16_t tx_delay_ms; //上报信息间隔
     float bin_2_dbm[2];//电压值转换功率值
     float P;
@@ -70,6 +71,8 @@ typedef struct _dev_storage_info_t
     // unused pass
     uint32_t reserved1[64];
     uint8_t vswr_sw;
+    
+    char SN_str[20];//SN字符
 } dev_storage_info_t;
 
 typedef struct _rw_flash_t

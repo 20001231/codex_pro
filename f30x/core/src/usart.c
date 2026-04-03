@@ -7,6 +7,8 @@
  * @brief        :  
  */
 #include "usart.h"
+#include "..\config\config.h"
+#include "includes.h"
 
 #define USART0_DATA_ADDRESS ((uint32_t)&USART_DATA(USART0))
 #define USART2_DATA_ADDRESS ((uint32_t)&USART_DATA(USART2))
@@ -170,3 +172,21 @@ void SS_UART_Transmit(uint32_t usart_periph, uint8_t *pData, uint16_t Size)
         usart_data_transmit(usart_periph, *(pData + i));
     }
 }
+
+void myPrintf(const char* format, ...)
+{
+    char str[100];
+    uint32_t len;
+    va_list args; 
+    
+    #if PRINT_DEBUG == 0
+        return;
+    #endif
+    
+    va_start(args, format); 
+    len = vsprintf(str,format,args);
+    va_end(args);
+
+    uart_send_string(str, len);
+}
+

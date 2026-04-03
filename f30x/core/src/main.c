@@ -20,18 +20,7 @@
 #include "..\config\config.h"
 
 #include "includes.h"
-void myPrintf(const char* format, ...)
-{
-    char str[100];
-    uint32_t len;
-    va_list args; 
-    
-    va_start(args, format); 
-    len = vsprintf(str,format,args);
-    va_end(args);
 
-    uart_send_string(str, len);
-}
 
 int main(void)
 {

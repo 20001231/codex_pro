@@ -30,6 +30,8 @@ static uint16_t vga_table[50*4] = {0};
 static run_times_t s_run_times;
 static dev_param_t s_dev_param;
 
+PID_IncTypeDef g_pid = {0};
+
 /**
  * @brief    设备初始化
  * @param    {dev_manage_t} *dev
@@ -56,6 +58,10 @@ void device_init(dev_manage_t *dev, dev_interface_t *interface)
 
     dev->sys_ctrl_reg.word = p_dev_storage_info->sys_ctrl_reg;
 
+    g_pid.Kp = p_dev_storage_info->P;
+    g_pid.Ki = p_dev_storage_info->I;
+    g_pid.Kd = p_dev_storage_info->D;
+    
     //初始化衰减表
     for (size_t i = 0; i < ARR_SIZE(vga_table); i++)
     {
@@ -84,6 +90,8 @@ void update_th_info(void)
     th_info->dr_current_10x = stoge_th[TH_DR_OC];
     th_info->monitor_amp_mv = stoge_th[TH_VOLT_VOER] * 100;
     th_info->spwr_of_vswr_10x = stoge_th[TH_SPWR_OF_VSWR];
+    th_info->advance_att0_4x = stoge_th[TH_ADVANCE_ATT0];
+    th_info->advance_att1_4x = stoge_th[TH_ADVANCE_ATT1];
 }
 
 /**
@@ -113,13 +121,16 @@ void init_flash_param()
     //风扇，温度参数相关
     memcpy(p_dev_storage_info->fan_ctrl_kb, (float[]){2, -200, 81, 0.003, 1, -500}, 4 * 6);
 
+    //PID参数相关
+    memcpy(&p_dev_storage_info->P, (float[]){g_pid.Kp, g_pid.Ki, g_pid.Kd, 0, 0, 40.00, 0}, 4 * 7);
+    
+    memcpy(p_dev_storage_info->att_2_adc, (float[]){0, 0}, 4 * 2);
     //系统参数控制相关
     sys_ctrl_reg_t reg = {.word = 0};
     p_dev_storage_info->sys_ctrl_reg = 0;
-    #ifdef BP255
-        p_dev_storage_info->sys_ctrl_reg = 64;//默认使能为高
-    #endif
     
+    static const uint8_t SN[] = "123456";
+    memcpy(p_dev_storage_info->SN_str, SN, sizeof(SN));
 
     
     //end
@@ -247,6 +258,25 @@ uint8_t set_att_gpio(uint8_t bin)
 }
 
 /**
+ * @brief    DAC输出
+ * @param    {*}
+ * @return   {*}
+ * @author   sansi
+ */
+void Dac_output(uint8_t chal, int dac)
+{uint16_t data = 0;
+    data = dac;// / DAC_MAGN;
+    if(data > 5000)
+        data = 5000;
+    else if(data < 0)
+        data = 0;
+//    dac8568_write_channel(chal, (uint16_t)((data-ZeroCode[chal])*13.107f));
+
+    return;
+    
+
+}
+/**
  * @brief    设置led电平 高电平有效
  * @param    {uint8_t} led
  * @param    {uint8_t} en
@@ -290,12 +320,72 @@ void Get_Count_k_b(const uint32_t *data,float *rec)
 {
     float k = 0,b = 0;
     float x1 = *((float *)(data + 1)),x2 = *((float *)data) + *((float *)(data + 1));
-
-    k = 1 / (x2 - x1);
-    b = -1 * (x1 * k);
-    rec[0] = k;
-    rec[1] = b;  
+    
+    if(FUNCTYPE == FUNC_LOG)
+    {
+        rec[0] = *((float *)data);
+        rec[1] = *((float *)(data + 1)); 
+    }
+    else
+    {
+        k = 1 / (x2 - x1);
+        b = -1 * (x1 * k);
+        rec[0] = k;
+        rec[1] = b;  
+    }
+    
 }
+
+/**
+ * @brief    ALC功率值相关处理
+ * @param    {uint8_t} en
+ * @return   {*}
+ * @author   sansi
+ */
+float Set_ALC_Value(float data)
+{
+    if(data > ALC_LIMIT_DATA )
+    {
+      p_device->alc_10x = ALC_LIMIT_DATA;
+
+    }
+    else
+      p_device->alc_10x = data;
+    return p_device->alc_10x;
+}
+
+/**
+ * @brief    清除报警状态
+ * @param    {*}
+ * @return   {*}
+ * @author   sansi
+ */
+void clear_alarm_flags()
+{
+    amp_module_t *p_one_module = p_device->modules;
+    p_device->all_module_info.sr.word = 0x00;
+    for(int i = 0;i < AMP_LAST;i++)
+    {
+        (p_one_module+i)->sr.word = 0x00;
+    }
+    flex_event_null();
+    p_device->dev_param->sr.bits.PROTECTED = 0;
+         
+
+}
+
+/**
+ * @brief    转化设置ALC对应电压值
+ * @param    {*}
+ * @return   {*}
+ * @author   sansi
+ */
+void Set_Alc_bin(float amp_set)
+{
+//    amp_set = apply_temp_decay_comp(amp_set);
+    p_device->set_bin = DBM_2_BIN(amp_set,p_dev_storage_info->dbm_2_bin[0],p_dev_storage_info->dbm_2_bin[1]);
+}
+
 
 /**
 * @brief    设置DAC值
