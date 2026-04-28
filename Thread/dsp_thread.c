@@ -76,7 +76,7 @@ void DSPThread(void const *argument)
 
     g_max_power_limit_hex = dbm_2_bin(MAX_POWER_LIMIT);
 
-    float arm_ref = 3300.0f / 4096;
+    float arm_ref = 3250.0f / 4096;
 
     check_dev_link_num();
 
@@ -97,8 +97,13 @@ void DSPThread(void const *argument)
                 adc1_to_param(p_adc1_info, p_device);
 
                 all_sampl_flag = ADC1_CF;
-                
+                cpu_adc_cf_flag = ADC1_CF;
                 get_temp_max();
+                cal_curr_param();
+                //PA4 ---> FP
+                DAC0_R12DH = (p_device->all_module_info.temp_10X+500)*(4096/3250.0f);//p_device->all_module_info.forward_dBm*(4096/63.8f);
+                //PA5 ---> RP
+                DAC1_R12DH = p_device->dev_param->curr_all*50*(4096/3250.0f);
             }
 
 #ifdef USE_CPU_ADC2
@@ -112,7 +117,7 @@ void DSPThread(void const *argument)
                 cpu_adc_cf_flag = ADC2_CF;
 
                 all_sampl_flag = 0x02;
-                cal_curr_param();
+                
                 
             }
 #endif
@@ -150,7 +155,7 @@ void DSPThread(void const *argument)
         }
 
         // ADC1,2都采集完成
-        if (cpu_adc_cf_flag == (ADC2_CF))
+        if (cpu_adc_cf_flag == (ADC1_CF))
         {
             cpu_adc_cf_flag = 0;
             //计算驻波
@@ -224,37 +229,62 @@ static void ad7888_1_to_param(AdcInfo_T *p_adc, dev_manage_t *dev)
 static void adc1_to_param(AdcInfo_T *p_adc, dev_manage_t *dev)
 {
     amp_module_t *p_one_module = dev->modules; // 修改为直接指向模块数组
+    amp_module_t *p_all = &p_device->all_module_info;
     const float k = p_dev_storage_info->temp_sensor_kb[0];
     const float b = p_dev_storage_info->temp_sensor_kb[1];
-
+    float *fwd_kb, *rev_kb;
     dev_param_t *p_param = dev->dev_param;
-
+    fwd_kb = p_dev_storage_info->fwd_kb;
+    rev_kb = p_dev_storage_info->rev_kb;
+    p_param->mv_amp_work = p_adc->value_mv[0] * GET_VOLTAGE_SCALE(1.051, 20, +0.01);
     
+    p_all->forward_dBm = voltage_2_dBm_kb(fwd_kb, p_adc->value_mv[2], 30, 69);
+    p_all->reverse_dBm = voltage_2_dBm_kb(rev_kb, p_adc->value_mv[1], 30, 69);
     
-    // 末级电流1-4 (ADC_IN2/3/5/6 - 分别对应AMP_1至AMP_4模块)
-    if(p_param->mv_amp_work > 45000)
+    p_one_module[AMP_1].current = p_adc->value_mv[3] / 100.0f;
+    p_one_module[AMP_2].current = p_adc->value_mv[4] / 100.0f;
+    
+    p_one_module[AMP_1].temp_10X = ts_voltage_2_temp_10x(k, b,p_adc->value_mv[5]);
+    p_one_module[AMP_2].temp_10X = ts_voltage_2_temp_10x(k, b,p_adc->value_mv[6]);
+    
+    if(p_all->forward_dBm*10 >= p_device->p_threshold_info->pwr_ctr_10x)
     {
-      p_one_module[AMP_1].current = p_adc->value_mv[0] / 100.0f;
-      p_one_module[AMP_2].current = p_adc->value_mv[1] / 100.0f;
-      p_one_module[AMP_3].current = p_adc->value_mv[2] / 100.0f;
-      p_one_module[AMP_4].current = p_adc->value_mv[3] / 100.0f;
+        p_device->led_sta.bits.ALL = 1;
     }
     else
+        p_device->led_sta.bits.ALL = 0;
+    
+    if(p_param->mv_amp_work >= p_device->p_threshold_info->monitor_amp_mv)
     {
-      p_one_module[AMP_1].current = 0;
-      p_one_module[AMP_2].current = 0;
-      p_one_module[AMP_3].current = 0;
-      p_one_module[AMP_4].current = 0;
+        p_device->led_sta.bits.OVR_VOLT = 1;
     }
 
-    // 末级温度1-4 (ADC_IN7/8/9/10 - 分别对应AMP_1至AMP_4模块)
-    p_one_module[AMP_1].temp_10X = ts_voltage_2_temp_10x(k, b,p_adc->value_mv[4]);
     
-    p_one_module[AMP_2].temp_10X = ts_voltage_2_temp_10x(k, b,p_adc->value_mv[5]);
-    p_one_module[AMP_3].temp_10X = ts_voltage_2_temp_10x(k, b,p_adc->value_mv[6]);
-    p_one_module[AMP_4].temp_10X = ts_voltage_2_temp_10x(k, b,p_adc->value_mv[7]);
-    p_param->mv_amp_work1 = p_adc->value_mv[8] * GET_VOLTAGE_SCALE(10.001, 20, +0.01);
+    if(p_one_module[AMP_1].temp_10X >= p_device->p_threshold_info->temp_10x)
+    {
+        p_device->led_sta.bits.PA1_OVR_TEMP = 1;
+    }
 
+    
+    if(p_one_module[AMP_2].temp_10X >= p_device->p_threshold_info->temp_10x)
+    {
+        p_device->led_sta.bits.PA2_OVR_TEMP = 1;
+    }
+
+    
+    if(p_one_module[AMP_1].current*10 >= p_device->p_threshold_info->current_10x)
+    {
+        p_device->led_sta.bits.PA1_OVR_CURR = 1;
+    }
+
+    
+    if(p_one_module[AMP_2].current*10 >= p_device->p_threshold_info->current_10x)
+    {
+        p_device->led_sta.bits.PA2_OVR_CURR = 1;
+    }
+
+
+    
 }
 
 static void adc2_to_param(AdcInfo_T *p_adc, dev_manage_t *dev)
@@ -325,7 +355,7 @@ static void get_temp_max(void)
     const int dev_num = p_device->dev_param->link_dev_info.num;
 
     //不考虑驱动温度
-    for (size_t i = AMP_DR; i <= 4  ; i++)
+    for (size_t i = AMP_1; i <= 2  ; i++)
     {
         temp_10x = (p_one_module + i)->temp_10X;
         max_temp = MAX_VALUE(max_temp, temp_10x);
@@ -347,7 +377,7 @@ static void cal_curr_param(void)
 
     float curr_all = 0, curr_max = 0, curr_one;
 
-    for (size_t i = 0; i <= dev_num; i++)
+    for (size_t i = 0; i <= 2; i++)
     {
         curr_one = (p_one_module + i)->current;
         curr_all += curr_one;
@@ -358,6 +388,10 @@ static void cal_curr_param(void)
     p_device->all_module_info.current = curr_all;
     //整体总电流
     p_param->curr_all = curr_all + 0.01f;
+    if(p_param->curr_all*10 >= p_device->p_threshold_info->dr_current_10x)
+    {
+        p_device->led_sta.bits.AMP_OVR_CURR = 1;
+    }
 
     p_param->curr_max = curr_max;
 

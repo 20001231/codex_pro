@@ -83,6 +83,21 @@ typedef union _amp_reg_t
     } bits;
 } amp_reg_t;
 
+typedef union _led_reg_t
+{
+    volatile uint8_t word;
+    struct
+    {
+        uint8_t AMP_OVR_CURR : 1; //总过流36
+        uint8_t PA1_OVR_CURR : 1; //PA1过流18
+        uint8_t PA2_OVR_CURR : 1; //PA2过流18
+        uint8_t PA1_OVR_TEMP : 1; //PA1过温90
+        uint8_t PA2_OVR_TEMP : 1; //PA2过温90
+        uint8_t OVR_VOLT : 1;//30.9
+        uint8_t OVR_VSWR : 1; //过驻波
+        uint8_t ALL : 1; //过占空比
+    } bits;
+} led_reg_t;
 
 typedef union _other_alarm_reg_t
 {
@@ -257,6 +272,7 @@ typedef struct _dev_manage_t //设备管理
     
     sys_status_t sta;//设备状态
 
+    led_reg_t led_sta;
     float pin_dBm;    //输入功率
     uint8_t rs485_addr;
     uint16_t alc_10x; //alc set value 0.1dBm

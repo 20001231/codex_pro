@@ -40,16 +40,16 @@ enum
 //保护阈值枚举以及默认值
 
 #define LIST_OF_SAVE_TH        \
-  X(TH_TEMP_OVER, = 0, 850)    \
-  X(TH_VSWR_OVER, , 200)        \
-  X(TH_CUR_OVER, , 80)        \
-  X(TH_DR_OC, , 15)            \
+  X(TH_TEMP_OVER, = 0, 900)    \
+  X(TH_VSWR_OVER, , 50)        \
+  X(TH_CUR_OVER, , 180)        \
+  X(TH_DR_OC, , 360)            \
   X(TH_PIN_OVER, , 130)        \
   X(TH_PWR_CTR_OVER, , 330)    \
   X(TH_PWR_ERR_OVER, , 60)     \
   X(TH_CUR_DIF_OVER, , 35)     \
-  X(TH_VOLT_VOER, , (51.5 * 10)) \
-  X(TH_SPWR_OF_VSWR, , 1000)    \
+  X(TH_VOLT_VOER, , (31 * 10)) \
+  X(TH_SPWR_OF_VSWR, , 100)    \
   X(TH_ADVANCE_ATT0, , 0)    \
   X(TH_ADVANCE_ATT1, , 0)
 enum

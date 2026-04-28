@@ -68,10 +68,11 @@ void MsgProThread(void const *argument)
             if (xResult & MSG_DEBUG)
             {
                 // SCB_InvalidateDCache_by_Addr((uint32_t *)DEBUG_UART.pRxBuffPtr, USART_RXSIZE);
-                extern lwrb_t shell_fifo;
+//                extern lwrb_t shell_fifo;
                 uint16_t RxSize = usart_get_dma_receive_cnt(&DEBUG_UART);
-                lwrb_write(&shell_fifo, DEBUG_UART.pRxBuffPtr, RxSize);
+                p_bp_paeser->interface->read((const uint8_t *)DEBUG_UART.pRxBuffPtr, RxSize);
                 SS_UARTEx_ReceiveToIdle_DMA(&DEBUG_UART);
+                handle_data();
             }
 #endif
 

@@ -41,12 +41,12 @@ static uint8_t analog_2_logic(uint8_t amp_id, uint8_t type)
     case TYPE_TEMP:
         if(p_all_module->sr.bits.OVR_TEMP)
         {
-          cmp_val = p_one_modele->temp_10X;
-          th_val = 750;
+          cmp_val = p_all_module->temp_10X;
+          th_val = threshold.temp_10x - 100;
         }
         else
         {
-          cmp_val = p_one_modele->temp_10X;
+          cmp_val = p_all_module->temp_10X;
           th_val = threshold.temp_10x ;
         }
         break;  
@@ -71,6 +71,9 @@ static uint8_t analog_2_logic(uint8_t amp_id, uint8_t type)
 //        else
 //            cmp_val = 0;
         th_val = threshold.vswr_10x;
+        if(cmp_val >= th_val && p_device->led_sta.bits.OVR_VSWR == 0)
+            p_device->led_sta.bits.OVR_VSWR = 1;
+
         break;
 
     default:
@@ -80,6 +83,7 @@ static uint8_t analog_2_logic(uint8_t amp_id, uint8_t type)
     if (cmp_val >= th_val) //超过阈值
     {
         value = 1;
+
     }
     return value;
 }
@@ -321,6 +325,7 @@ void set_status_reg(uint8_t id, uint8_t value)
         index = (id - OVER_VSWR_DR);
         //SET_AMP_REG(OVR_VSWR)
         p_device->all_module_info.sr.bits.OVR_VSWR = 1;
+
     }
     else//其它不连续的告警
     {

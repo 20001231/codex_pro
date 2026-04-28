@@ -39,12 +39,12 @@
 //   <o>ADC1 CH NUM <0-16>
 //   <i> Defines the ADC1 channel num.
 //   <i> Default: 0
-#define ADC1_CH_NUM 10
+#define ADC1_CH_NUM 7
 
 //   <o>ADC2 CH NUM <0-16>
 //   <i> Defines the ADC2 channel num.
 //   <i> Default: 0
-#define ADC2_CH_NUM 5
+#define ADC2_CH_NUM 0
 
 #if ADC2_CH_NUM > 0
 #define USE_CPU_ADC2
@@ -68,7 +68,7 @@
 //#define DBM_2_BIN(dBm)  (((2.8284*(dBm))-669.71)*4096/3333)
 
 // 功率公式类型
-#define FUNCTYPE FUNC_LOG
+#define FUNCTYPE FUNC_LINEAR
 
 //温度补偿限值
 #define TEMP_LIMIT_HIGH  550

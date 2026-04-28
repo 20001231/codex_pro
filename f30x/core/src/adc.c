@@ -26,9 +26,9 @@ void MX_ADC1_Init(void)
 
     /* config the GPIO as analog mode */
     // gpio_init(GPIOA, GPIO_MODE_AIN, GPIO_OSPEED_MAX, (uint32_t)(0xfc));
-    gpio_init(GPIOA, GPIO_MODE_AIN, GPIO_OSPEED_MAX, GPIO_PIN_2|GPIO_PIN_3|GPIO_PIN_5|GPIO_PIN_6|GPIO_PIN_7);
+    gpio_init(GPIOA, GPIO_MODE_AIN, GPIO_OSPEED_MAX, GPIO_PIN_3|GPIO_PIN_6|GPIO_PIN_7);
     gpio_init(GPIOB, GPIO_MODE_AIN, GPIO_OSPEED_MAX, GPIO_PIN_0|GPIO_PIN_1);
-    gpio_init(GPIOC, GPIO_MODE_AIN, GPIO_OSPEED_MAX, GPIO_PIN_0|GPIO_PIN_4|GPIO_PIN_5);  
+    gpio_init(GPIOC, GPIO_MODE_AIN, GPIO_OSPEED_MAX, GPIO_PIN_4|GPIO_PIN_5);  
 
     /* ADC mode config */
     adc_mode_config(ADC_MODE_FREE);
@@ -40,20 +40,18 @@ void MX_ADC1_Init(void)
     adc_data_alignment_config(ADC0, ADC_DATAALIGN_RIGHT);
 
     /* ADC channel length config */
-    adc_channel_length_config(ADC0, ADC_REGULAR_CHANNEL, 10);
+    adc_channel_length_config(ADC0, ADC_REGULAR_CHANNEL, 7);
 
     /* ADC regular channel config */
     
-    adc_regular_channel_config(ADC0, 0, ADC_CHANNEL_2, ADC_SAMPLETIME_71POINT5);
-    adc_regular_channel_config(ADC0, 1, ADC_CHANNEL_3, ADC_SAMPLETIME_71POINT5);
-    adc_regular_channel_config(ADC0, 2, ADC_CHANNEL_5, ADC_SAMPLETIME_71POINT5);
-    adc_regular_channel_config(ADC0, 3, ADC_CHANNEL_6, ADC_SAMPLETIME_71POINT5);
-    adc_regular_channel_config(ADC0, 4, ADC_CHANNEL_7, ADC_SAMPLETIME_71POINT5);
-    adc_regular_channel_config(ADC0, 5, ADC_CHANNEL_8, ADC_SAMPLETIME_71POINT5);
-    adc_regular_channel_config(ADC0, 6, ADC_CHANNEL_9, ADC_SAMPLETIME_71POINT5);
-    adc_regular_channel_config(ADC0, 7, ADC_CHANNEL_10, ADC_SAMPLETIME_71POINT5);
-    adc_regular_channel_config(ADC0, 8, ADC_CHANNEL_14, ADC_SAMPLETIME_71POINT5);
-    adc_regular_channel_config(ADC0, 9, ADC_CHANNEL_15, ADC_SAMPLETIME_71POINT5);
+    adc_regular_channel_config(ADC0, 0, ADC_CHANNEL_3, ADC_SAMPLETIME_71POINT5);
+    adc_regular_channel_config(ADC0, 1, ADC_CHANNEL_6, ADC_SAMPLETIME_71POINT5);
+    adc_regular_channel_config(ADC0, 2, ADC_CHANNEL_7, ADC_SAMPLETIME_71POINT5);
+    adc_regular_channel_config(ADC0, 3, ADC_CHANNEL_8, ADC_SAMPLETIME_71POINT5);
+    adc_regular_channel_config(ADC0, 4, ADC_CHANNEL_9, ADC_SAMPLETIME_71POINT5);
+    adc_regular_channel_config(ADC0, 5, ADC_CHANNEL_14, ADC_SAMPLETIME_71POINT5);
+    adc_regular_channel_config(ADC0, 6, ADC_CHANNEL_15, ADC_SAMPLETIME_71POINT5);
+
     
     /* ADC trigger config */
     adc_external_trigger_source_config(ADC0, ADC_REGULAR_CHANNEL, ADC0_1_2_EXTTRIG_REGULAR_NONE);

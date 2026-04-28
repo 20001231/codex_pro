@@ -42,6 +42,7 @@ typedef enum
   X(SET_ALC_INFO, , "PID配置信息")            \
   X(READ_ADC_VOLT, = 0x60, "ADC电压")        \
   X(READ_IN_VERSION, , "内部版本号")         \
+  X(SET_VSWR, = 0xF2, "设置驻波比")        \
   X(RESERVED, , "预留命令")
 
 enum
@@ -57,7 +58,6 @@ typedef struct _bp_parser_frame_t
   uint16_t head;
   uint8_t frame_len;
   uint8_t ctrl_code;
-  uint8_t adr;
   uint8_t data[36];
   uint16_t check;
   uint16_t tail;

@@ -12,7 +12,7 @@
 
 //auto version ctrl start
 
-#define VERISION    "v1.0-r10-548f93f32"
+#define VERISION    "v1.0-r11-ab8cf61e8"
 
 //auto version ctrl end
 

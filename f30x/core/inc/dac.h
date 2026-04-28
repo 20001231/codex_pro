@@ -27,7 +27,7 @@ extern "C" {
 /* USER CODE END Private defines */
 
 void MX_DAC_Init(void);
-
+void MX_DAC1_Init(void);
 /* USER CODE BEGIN Prototypes */
 
 /* USER CODE END Prototypes */

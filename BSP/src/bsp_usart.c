@@ -15,7 +15,7 @@
 
 void uart_send_string(uint8_t *buf_str, uint16_t size)
 {
-     SS_UART_Transmit(DEBUG_UART.usart_periph, (uint8_t *)buf_str, size);
+//     SS_UART_Transmit(DEBUG_UART.usart_periph, (uint8_t *)buf_str, size);
 //   SS_UART_Transmit(COM_UART.usart_periph, (uint8_t *)buf_str, size);
 }
 

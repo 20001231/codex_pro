@@ -59,25 +59,25 @@ void SS_MspInit();
 #define DC_SWITCH_IN_Pin GPIO_PIN_15
 #define DC_SWITCH_IN_GPIO_Port GPIOA
 
-#define RUN_LED_Pin GPIO_PIN_7
+#define RUN_LED_Pin GPIO_PIN_0
 #define RUN_LED_GPIO_Port GPIOC
  
 #define MAX3491_DE_PIN GPIO_PIN_9
 #define MAX3491_DE_GPIO_PORT GPIOB
 
-#define Enable_PA_ALL_Pin GPIO_PIN_8
-#define Enable_PA_ALL_GPIO_Port GPIOA
+#define Enable_PA_ALL_Pin GPIO_PIN_3
+#define Enable_PA_ALL_GPIO_Port GPIOC
 
 #define dc_pwr_en_Pin GPIO_PIN_11
 #define dc_pwr_en_GPIO_Port GPIOA
 
-#define SP485_RE_Pin GPIO_PIN_8
+#define SP485_RE_Pin GPIO_PIN_7
 #define SP485_RE_GPIO_Port GPIOC
 
-#define CPLD_RST_PIN GPIO_PIN_12
+#define CPLD_RST_PIN GPIO_PIN_9
 #define CPLD_RST_GPIO_PORT GPIOC
 
-#define CPLD_EN_PIN GPIO_PIN_15
+#define CPLD_EN_PIN GPIO_PIN_8
 #define CPLD_EN_GPIO_PORT GPIOC
 
 #define ALARM_LED_Pin GPIO_PIN_2
@@ -92,6 +92,14 @@ void SS_MspInit();
 #define TEMP_LED_Pin GPIO_PIN_4
 #define TEMP_LED_GPIO_Port GPIOB
 
+#define STATE_BIT0_PIN GPIO_PIN_13
+#define STATE_BIT0_GPIO_PORT GPIOC
+
+#define STATE_BIT1_PIN GPIO_PIN_14
+#define STATE_BIT1_GPIO_PORT GPIOC
+
+#define STATE_BIT2_PIN GPIO_PIN_15
+#define STATE_BIT2_GPIO_PORT GPIOC
 
 #define SRAM1
 #define CCMRAM

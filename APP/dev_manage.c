@@ -102,7 +102,7 @@ void update_th_info(void)
 void init_flash_param()
 {
     //检波参数相关
-    memcpy(p_dev_storage_info->pin_kb, (float[]){0, 0, 0.021988, 21.086960, 0.017273, 20.294983}, 4 * 6);
+    memcpy(p_dev_storage_info->pin_kb, (float[]){0, 0, 0, 0, 0, 0}, 4 * 6);
 
     //保护阈值相关
     uint16_t protected_th[16];

@@ -48,6 +48,7 @@ static void gui_ctrl(uint16_t cnt);
 static void power_ctrl_StateMachine();
 static void power_off();
 static void power_on();
+static uint16_t led_ctrl();
 osTimerId_t pc_delay_timer_id = NULL;
 
 static uint64_t times = 0;
@@ -78,11 +79,8 @@ void KeyLedThread(void const *argument)
     device_init(p_device, &dev_interface);
 //    CPLD_RST(SS_ENABLE);
 
-    #ifdef BP255
-//        dc_pwr_en_gpio(SS_ENABLE);
-//        set_amp_en_gpio(SS_ENABLE);
-        power_on();
-    #endif
+    power_on();
+
     
     int32_t xResult = osThreadFlagsWait(MSG_DETECT_MODULE_NUM, osFlagsWaitAny, 1001u);
 
@@ -124,22 +122,23 @@ void KeyLedThread(void const *argument)
         if (times % run_led_flash == 0) // LED闪烁
         {
             TRIGGER_RUN_LED;
+            
         }
-
+        led_ctrl();
         if (times > 1500 / 10) // 1.5s之后
         {
             flex_button_scan();
             all_modules_sr_update();
             amp_protect();
+            
         }
 
         
         // gui_ctrl(50);// 0.5s 更新一次屏幕参数
         fan_ctrl(500);// pwm调速，5s一次
         
-        #ifdef BP259
         power_ctrl_StateMachine();
-        #endif
+
         
 
     }
@@ -163,6 +162,76 @@ static void gui_ctrl(uint16_t cnt)
             osMessageQueuePut(GUI_MsgQueue_id, &param, 0U, 0U);
         }
     }
+}
+
+/**
+* @brief    指示灯周期控制
+ * @return   {*}
+ * @author   sansi
+ */
+static uint16_t led_ctrl()
+{
+    const led_reg_t led_sta = p_device->led_sta;
+    if(led_sta.bits.PA1_OVR_CURR)
+    {
+        gpio_bit_reset(STATE_BIT0_GPIO_PORT, STATE_BIT0_PIN);
+        gpio_bit_reset(STATE_BIT1_GPIO_PORT, STATE_BIT1_PIN);
+        gpio_bit_set(STATE_BIT2_GPIO_PORT, STATE_BIT2_PIN);
+    }
+    else if(led_sta.bits.PA2_OVR_CURR)
+    {
+        gpio_bit_reset(STATE_BIT0_GPIO_PORT, STATE_BIT0_PIN);
+        gpio_bit_set(STATE_BIT1_GPIO_PORT, STATE_BIT1_PIN);
+        gpio_bit_reset(STATE_BIT2_GPIO_PORT, STATE_BIT2_PIN);
+    }
+    else if(led_sta.bits.PA1_OVR_TEMP)
+    {
+        gpio_bit_reset(STATE_BIT0_GPIO_PORT, STATE_BIT0_PIN);
+        gpio_bit_set(STATE_BIT1_GPIO_PORT, STATE_BIT1_PIN);
+        gpio_bit_set(STATE_BIT2_GPIO_PORT, STATE_BIT2_PIN);
+    }
+    else if(led_sta.bits.PA2_OVR_TEMP)
+    {
+        gpio_bit_set(STATE_BIT0_GPIO_PORT, STATE_BIT0_PIN);
+        gpio_bit_reset(STATE_BIT1_GPIO_PORT, STATE_BIT1_PIN);
+        gpio_bit_reset(STATE_BIT2_GPIO_PORT, STATE_BIT2_PIN);
+    }
+    else if(led_sta.bits.OVR_VOLT)
+    {
+        gpio_bit_set(STATE_BIT0_GPIO_PORT, STATE_BIT0_PIN);
+        gpio_bit_reset(STATE_BIT1_GPIO_PORT, STATE_BIT1_PIN);
+        gpio_bit_set(STATE_BIT2_GPIO_PORT, STATE_BIT2_PIN);
+    }
+    else if(led_sta.bits.OVR_VSWR)
+    {
+        gpio_bit_set(STATE_BIT0_GPIO_PORT, STATE_BIT0_PIN);
+        gpio_bit_set(STATE_BIT1_GPIO_PORT, STATE_BIT1_PIN);
+        gpio_bit_reset(STATE_BIT2_GPIO_PORT, STATE_BIT2_PIN);
+    }
+    else if(led_sta.bits.ALL)
+    {
+        gpio_bit_set(STATE_BIT0_GPIO_PORT, STATE_BIT0_PIN);
+        gpio_bit_set(STATE_BIT1_GPIO_PORT, STATE_BIT1_PIN);
+        gpio_bit_set(STATE_BIT2_GPIO_PORT, STATE_BIT2_PIN);
+    }
+    else if(led_sta.bits.AMP_OVR_CURR)
+    {
+        gpio_bit_reset(STATE_BIT0_GPIO_PORT, STATE_BIT0_PIN);
+        gpio_bit_reset(STATE_BIT1_GPIO_PORT, STATE_BIT1_PIN);
+        gpio_bit_reset(STATE_BIT2_GPIO_PORT, STATE_BIT2_PIN);
+    }
+    else
+    {
+        if(times % run_led_flash == 0)
+        {
+            SS_GPIO_TogglePin(STATE_BIT0_GPIO_PORT, STATE_BIT0_PIN);
+            SS_GPIO_TogglePin(STATE_BIT1_GPIO_PORT, STATE_BIT1_PIN);
+            SS_GPIO_TogglePin(STATE_BIT2_GPIO_PORT, STATE_BIT2_PIN);
+        }
+        
+    }
+
+    
 }
 
 /**
@@ -193,8 +262,8 @@ static void power_on()
         
     // 开电源使能
     dc_pwr_en_gpio(SS_ENABLE);
-    osDelay(1000);
-    set_amp_en_gpio(SS_ENABLE);
+
+//    set_amp_en_gpio(SS_ENABLE);
     if(p_device->sys_ctrl_reg.bits.CPLD_EN_STATE)
       CPLD_RST(SS_ENABLE);
     else
@@ -210,6 +279,7 @@ static void power_on()
     
     set_led_gpio(LED_DC_RUN, SS_ENABLE);
     p_device->dev_param->sr.bits.DC_42_EN_ = 1;
+    p_device->dev_param->sr.bits.DC_42_IN = 1;
     run_led_flash = 10;
 
 }
@@ -220,7 +290,7 @@ static void power_off()
 //    set_amp_en_gpio(SS_DISABLE);
     // 关电源使能
     dc_pwr_en_gpio(SS_DISABLE);
-    CPLD_RST(SS_DISABLE);
+//    CPLD_RST(SS_DISABLE);
     set_led_gpio(LED_DC_RUN, SS_DISABLE);
     // 如果有错误，则复位
     if (p_device->dev_param->sr.bits.PROTECTED)
@@ -282,7 +352,7 @@ static void power_ctrl_StateMachine()
     //开启电源使能
     case PC_DC_POWER_ON_S:
         power_on();
-        osTimerStart(pc_delay_timer_id, 1000U);
+        osTimerStart(pc_delay_timer_id, 1U);
         current_status = PC_POWER_ON_TMO_S;
         break;
     //延时
@@ -387,7 +457,7 @@ static void soft_vswr_cb(void *arg)
           enum_btn_id_string[btn->id],
           enum_event_string[btn->event]);
 
-    if (btn->event == FLEX_BTN_PRESS_LONG_HOLD)
+    if (btn->event == FLEX_BTN_PRESS_SHORT_START)
     {
         set_status_reg(btn->id, 1);
         log_w("%s 触发过驻波保护", enum_btn_id_string[btn->id]);
@@ -439,8 +509,8 @@ static void soft_other_cb(void *arg)
 void amp_unprotect(void)
 {
         p_device->dev_param->sr.bits.PROTECTED = 0;
-        dc_pwr_en_gpio(SS_ENABLE);
-        osDelay(1000);
+//        dc_pwr_en_gpio(SS_ENABLE);
+//        osDelay(1000);
         set_amp_en_gpio(SS_ENABLE);
         //拉高保护信号
         amp_protect_gpio(SS_DISABLE);
@@ -565,11 +635,11 @@ static void user_button_init(void)
         user_button[i].id = i;
         user_button[i].pressed_logic_level = 1;
 
-        user_button[i].short_press_start_tick = FLEX_MS_TO_SCAN_CNT(100);
+        user_button[i].short_press_start_tick = FLEX_MS_TO_SCAN_CNT(10);
         user_button[i].long_press_start_tick = FLEX_MS_TO_SCAN_CNT(300);
         user_button[i].long_hold_start_tick = FLEX_MS_TO_SCAN_CNT(500);
 
-        if ((OVER_TEMP_DR <= i) && (i <= (OVER_TEMP_DR + link_num)))
+        if ((OVER_TEMP_DR <= i) && (i <= (OVER_TEMP_DR + 2)))
         {
             user_button[i].long_hold_start_tick = FLEX_MS_TO_SCAN_CNT(3000);
             REG_CALLBACK(soft_temp_read, ovr_temp_soft_cb);
@@ -580,15 +650,15 @@ static void user_button_init(void)
             REG_CALLBACK(soft_vswr_read, soft_vswr_cb);
         }
 
-        if ((OVER_CURRENT_DR <= i) && (i <= (OVER_CURRENT_DR + link_num)))
+        if ((OVER_CURRENT_DR <= i) && (i <= (OVER_CURRENT_DR + 2)))
         {
             REG_CALLBACK(soft_current_read, soft_current_cb);
         }
 
-        if ((ABNORMAL_DR <= i) && (i <= ABNORMAL_DR + 8)) //硬件信号检测
-        {
-            REG_CALLBACK(hardware_read, hardware_cb);
-        }
+//        if ((ABNORMAL_DR <= i) && (i <= ABNORMAL_DR + 8)) //硬件信号检测
+//        {
+//            REG_CALLBACK(hardware_read, hardware_cb);
+//        }
 
         if ((FAN_ALARM <= i) && (i <= PWR_CTR)) //其它
         {
