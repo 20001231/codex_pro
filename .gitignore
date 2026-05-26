@@ -1,19 +1,58 @@
-#备份文件
+﻿# === 用户备份文件 ===
 *.bak
-#库文件
-Drivers/
+
+# === Keil MDK 用户配置（每台机器不同） ===
 *.uvguix.*
-#编译文件
-!*.sct
-output/
+*.uvoptx
+
+# === Keil MDK 构建产物 ===
+*.o
+*.d
+*.crf
+*.axf
+*.hex
+*.bin
+*.htm
+*.map
+*.dep
+*.lnp
+*.iex
+*.lst
+*.elf
 JLinkLog.txt
-#vscode
-*.log
-*.log.*
+JLinkSettings.ini
+
+# RTE 运行时环境（Keil 自动生成）
+RTE/
+
+# Keil 构建输出目录
 demo/
 
-#python build
-__pycache__/*
-dist/
+# 链接脚本保留（.sct 是手动编写的）
+!*.sct
+
+# === 构建输出目录 ===
+output/
 build/
+
+# === IDE / 编辑器 ===
+.vscode/
+*.swp
+*.swo
+*~
+
+# === Python ===
+__pycache__/
+*.pyc
+*.pyo
+dist/
 *.spec
+*.egg-info/
+
+# === 日志文件 ===
+*.log
+
+# === 操作系统 ===
+Thumbs.db
+Desktop.ini
+.DS_Store

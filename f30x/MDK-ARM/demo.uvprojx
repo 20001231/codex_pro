@@ -16,8 +16,8 @@
         <TargetCommonOption>
           <Device>GD32F303RG</Device>
           <Vendor>GigaDevice</Vendor>
-          <PackID>GigaDevice.GD32F30x_DFP.2.2.3</PackID>
-          <PackURL>https://gd32mcu.com/data/documents/pack/</PackURL>
+          <PackID>GigaDevice.GD32F30x_DFP.2.1.0</PackID>
+          <PackURL>http://gd32mcu.com/data/documents/pack/</PackURL>
           <Cpu>IRAM(0x20000000,0x018000) IROM(0x08000000,0x0100000) CPUTYPE("Cortex-M4") FPU2 CLOCK(12000000) ELITTLE</Cpu>
           <FlashUtilSpec></FlashUtilSpec>
           <StartupFile></StartupFile>
@@ -1528,16 +1528,16 @@
       </file>
       <file attr="config" category="source" condition="Compiler ARMCC" name="Device\Source\ARM\startup_gd32f30x_xd.s" version="2.1.0">
         <instance index="0">RTE\Device\GD32F303RG\startup_gd32f30x_xd.s</instance>
-        <component Cclass="Device" Cgroup="Startup" Cvendor="GigaDevice" Cversion="2.2.0" condition="GD32F30xXD"/>
-        <package name="GD32F30x_DFP" schemaVersion="1.1" url="https://gd32mcu.com/data/documents/pack/" vendor="GigaDevice" version="2.2.3"/>
+        <component Cclass="Device" Cgroup="Startup" Cvendor="GigaDevice" Cversion="2.1.0" condition="GD32F30xXD"/>
+        <package name="GD32F30x_DFP" schemaVersion="1.1" url="http://gd32mcu.com/data/documents/pack/" vendor="GigaDevice" version="2.1.0"/>
         <targetInfos>
           <targetInfo excluded="1" name="BP281"/>
         </targetInfos>
       </file>
       <file attr="config" category="source" name="Device\Source\system_gd32f30x.c" version="2.1.0">
         <instance index="0">RTE\Device\GD32F303RG\system_gd32f30x.c</instance>
-        <component Cclass="Device" Cgroup="Startup" Cvendor="GigaDevice" Cversion="2.2.0" condition="GD32F30xXD"/>
-        <package name="GD32F30x_DFP" schemaVersion="1.1" url="https://gd32mcu.com/data/documents/pack/" vendor="GigaDevice" version="2.2.3"/>
+        <component Cclass="Device" Cgroup="Startup" Cvendor="GigaDevice" Cversion="2.1.0" condition="GD32F30xXD"/>
+        <package name="GD32F30x_DFP" schemaVersion="1.1" url="http://gd32mcu.com/data/documents/pack/" vendor="GigaDevice" version="2.1.0"/>
         <targetInfos>
           <targetInfo excluded="1" name="BP281"/>
         </targetInfos>
